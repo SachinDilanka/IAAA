@@ -47,7 +47,42 @@ a clearly heard horn, siren, alarm or scream always gives at least a *notice*. I
 
 **Full tables and figures: [context_engine/results/RESULTS.md](context_engine/results/RESULTS.md)**
 
-<!--FINDINGS-->
+## Main findings
+
+**1. Context beats fixed rules.** On 900 test scenes and 400 counterfactual pairs (mean of three seeds):
+
+| | Fixed word/sound table (previous logic) | TCN context network (shipped) |
+|---|---|---|
+| Situation macro-F1 | 0.468 | **0.916** |
+| Emergency recall | 0.623 | **0.942** |
+| Calm scenes wrongly called an emergency | 32.8% | **5.2%** |
+| Pairs with both twins judged correctly | 1.0% | **78.5%** |
+
+**2. Why a TCN.** It had the best mean validation score (0.868) of the five neural context models. The margin over a GRU
+(0.863) and simple averaging (0.862) is small. The clear gain is from using context at all, not from this one architecture.
+It is weakest when meaning depends on which sounds occur together (55% of pairs) or on horn rhythm (69%).
+
+**3. The earlier 95.2% accuracy came from data leakage.** Copies of the same recordings were on both sides of the split.
+Repeating that recipe gives 0.990 accuracy; the same model reaches 0.552 on recordings it has not heard.
+
+**4. Word and sound recognition: CNN on log-mel.** Grouped 5-fold accuracy is 0.878 (macro-F1 0.842), against 0.657 (0.509)
+for the previous DNN. For the 8 Sinhala words alone it names 81% correctly, against 20% for the DNN, and mistakes 1.0% of
+ordinary speech clips for a word. The CRNN is statistically level with it (McNemar p = 0.36); the CNN was kept as the
+simpler network. The YAMNet fusion transfers better to another dataset's sounds (0.571 against 0.286 on 56 ESC-50 clips) but
+names only 69% of the words. Words matter most here because general sounds already reach the context network through YAMNet.
+
+**5. Balanced scenes prevent a shortcut.** The first simulator taught the network that a word heard alone means distress:
+94% of calm words became emergencies. After balancing word, siren and noise use across situations this fell to 3.8%.
+
+**6. Real, unmixed recordings through the shipped files.** Calm Sinhala sentences containing an emergency word raised an
+emergency in 3% of clips (n = 90). Strong English fear or anger raised one in 94% (n = 16). Dataset clips labelled loud
+or shouting raised none (n = 87), see Limits. The safety floor described above was added after seeing weak horn results on ESC-50,
+so the ESC-50 "any alert" figures are not an independent test of it.
+
+**7. The hand-made prosody features add little.** Without the 15 pitch, level and rhythm features the TCN scores about the same
+(urgency F1 0.908 against 0.914; pairs 0.810 against 0.785; emergency recall 0.913 against 0.942). The YAMNet embedding already
+carries most of how a voice sounds. They remain because the voice-stress explanation on screen uses them. The context model's
+advantage over a GRU is not statistically significant on urgency (p = 0.84); over single windows (p < 0.001) and the fixed table (p < 0.001) it is.
 
 ## Data
 

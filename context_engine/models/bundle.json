@@ -561,5 +561,25 @@
   "Gunshot, gunfire",
   "Toot"
  ],
- "safety_score": 0.5
+ "safety_score": 0.5,
+ "events": [
+  "udaw",
+  "beraganna",
+  "ginnak",
+  "anathurak",
+  "karadarayak",
+  "balagena",
+  "ehata_wenna",
+  "parissamin",
+  "speech",
+  "ambulance",
+  "firetruck",
+  "horn",
+  "baby_cry",
+  "dog_bark",
+  "road_traffic",
+  "other"
+ ],
+ "event_model": "cnn",
+ "event_external_acc": 0.23214285714285715
 }

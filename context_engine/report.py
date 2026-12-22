@@ -5,6 +5,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from .config import CACHE, RESULTS
+from .data import EVENTS
 from .scenes import SITUATIONS, URGENCY
 
 INK, MUTED, BLUE, PALE = "#0A0F1A", "#55607A", "#1557D6", "#A9C4F5"
@@ -59,6 +60,16 @@ def main():
     L += [f"| {NAME[r['model']]} | {f(r['macro_f1'])} | {f(np.std(r['f1_folds']))} | {f(r['acc'])} | {f(r['external_acc'])} |" for r in ev]
     bars([(NAME[r["model"]], r["macro_f1"]) for r in ev], "Sound and word recognition, macro-F1 on unseen recordings", RESULTS / "fig_events.png", NAME[ev[0]["model"]])
     L += ["", "![](fig_events.png)", ""]
+    z = np.load(CACHE / "events.npz")
+    y, sp = z["y"][~z["ext"]], EVENTS.index("speech")                     # classes before "speech" are the 8 Sinhala words
+    q = {r["model"]: np.load(CACHE / f"events_{r['model']}_group.npy")[~z["ext"]].argmax(1) for r in ev}
+    b = ev[0]["model"]
+    L += [f"### Sinhala words only ({(y < sp).sum()} clips of 8 words, unseen recordings)", "",
+          "| Model | Words named correctly | Ordinary speech mistaken for a word | Sounds named correctly | Best vs this: only best right / only this right / p |", "|---|---|---|---|---|"]
+    for k in sorted(q, key=lambda k: -(q[k] == y)[y < sp].mean()):
+        t = "" if k == b else "{} / {} / {:.2g}".format(*mcnemar(q[b], q[k], y))
+        L.append(f"| {NAME[k]} | {f((q[k] == y)[y < sp].mean())} | {f((q[k][y == sp] < sp).mean())} | {f((q[k] == y)[y > sp].mean())} | {t} |")
+    L.append("")
     if (RESULTS / "leakage.json").exists():
         k = json.loads((RESULTS / "leakage.json").read_text())
         a, b = k["original_recipe_random_split"], k["same_model_group_split"]
