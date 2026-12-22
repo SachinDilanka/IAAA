@@ -1,0 +1,32 @@
+{
+ "model": "yamnet_mlp",
+ "split": "group",
+ "acc": 0.6978731484998101,
+ "macro_f1": 0.560043919334803,
+ "f1_folds": [
+  0.548673026266169,
+  0.5271140216817461,
+  0.5392144376934047,
+  0.5892205718730842,
+  0.5278830612534211
+ ],
+ "external_acc": 0.6071428571428571,
+ "per_class": {
+  "udaw": 0.2797,
+  "beraganna": 0.3311,
+  "ginnak": 0.2426,
+  "anathurak": 0.1549,
+  "karadarayak": 0.2029,
+  "balagena": 0.226,
+  "ehata_wenna": 0.1766,
+  "parissamin": 0.2423,
+  "speech": 0.9781,
+  "ambulance": 0.8571,
+  "firetruck": 0.8354,
+  "horn": 0.9825,
+  "baby_cry": 0.9094,
+  "dog_bark": 0.8421,
+  "road_traffic": 0.8763,
+  "other": 0.8237
+ }
+}

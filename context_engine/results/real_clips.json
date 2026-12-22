@@ -1,0 +1,108 @@
+{
+ "calm_sentence_with_emergency_word": {
+  "n": 90,
+  "emergency": 0.03333333333333333,
+  "any_alert": 0.03333333333333333,
+  "situations": {
+   "conversation": 85,
+   "distress": 4,
+   "ambient": 1
+  }
+ },
+ "calm_sentence": {
+  "n": 90,
+  "emergency": 0.044444444444444446,
+  "any_alert": 0.044444444444444446,
+  "situations": {
+   "conversation": 84,
+   "distress": 5,
+   "ambient": 1
+  }
+ },
+ "sinhala_word_soft_normal": {
+  "n": 90,
+  "emergency": 0.022222222222222223,
+  "any_alert": 0.05555555555555555,
+  "situations": {
+   "conversation": 84,
+   "ambient": 4,
+   "distress": 2
+  }
+ },
+ "sinhala_word_labelled_loud": {
+  "n": 87,
+  "emergency": 0.0,
+  "any_alert": 0.04597701149425287,
+  "situations": {
+   "conversation": 83,
+   "ambient": 2,
+   "distress": 2
+  }
+ },
+ "english_calm": {
+  "n": 24,
+  "emergency": 0.041666666666666664,
+  "any_alert": 0.041666666666666664,
+  "situations": {
+   "conversation": 23,
+   "distress": 1
+  }
+ },
+ "english_fear_anger_strong": {
+  "n": 16,
+  "emergency": 0.9375,
+  "any_alert": 0.9375,
+  "situations": {
+   "distress": 15,
+   "conversation": 1
+  }
+ },
+ "sinhala_word_stressed_simulated": {
+  "n": 87,
+  "emergency": 0.8390804597701149,
+  "any_alert": 0.8390804597701149,
+  "situations": {
+   "distress": 75,
+   "conversation": 9,
+   "ambient": 2
+  }
+ },
+ "esc50_siren": {
+  "n": 14,
+  "emergency": 0.6428571428571429,
+  "any_alert": 1.0,
+  "situations": {
+   "ambient": 5,
+   "medical": 5,
+   "road_danger": 3
+  }
+ },
+ "esc50_horn": {
+  "n": 14,
+  "emergency": 0.21428571428571427,
+  "any_alert": 1.0,
+  "situations": {
+   "ambient": 11,
+   "road_danger": 3
+  }
+ },
+ "esc50_baby": {
+  "n": 14,
+  "emergency": 0.0,
+  "any_alert": 0.9285714285714286,
+  "situations": {
+   "baby": 13,
+   "conversation": 1
+  }
+ },
+ "esc50_dog": {
+  "n": 14,
+  "emergency": 0.21428571428571427,
+  "any_alert": 0.8571428571428571,
+  "situations": {
+   "animal": 8,
+   "distress": 4,
+   "ambient": 2
+  }
+ }
+}

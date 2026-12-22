@@ -25,3 +25,6 @@ Thumbs.db
 Audio/
 *.log
 
+
+# Context engine
+.pytest_cache/

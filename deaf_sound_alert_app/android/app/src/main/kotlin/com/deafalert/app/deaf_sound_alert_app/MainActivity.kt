@@ -1,6 +1,7 @@
 package com.deafalert.app.deaf_sound_alert_app
 
 import android.content.Context
+import android.content.Intent
 import android.hardware.camera2.CameraManager
 import android.os.Build
 import android.os.Handler
@@ -33,6 +34,20 @@ class MainActivity : FlutterActivity() {
         } catch (e: Exception) {
             e.printStackTrace()
         }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.deafalert.app/background_service")
+            .setMethodCallHandler { call, result ->
+                val intent = Intent(this, ListenService::class.java)
+                when (call.method) {
+                    "startService" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent)
+                        else startService(intent)
+                        result.success(true)
+                    }
+                    "stopService" -> result.success(stopService(intent))
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {

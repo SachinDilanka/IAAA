@@ -1,0 +1,32 @@
+{
+ "model": "dnn_mfcc",
+ "split": "group",
+ "acc": 0.6572350930497531,
+ "macro_f1": 0.5094805077046349,
+ "f1_folds": [
+  0.43358570716166805,
+  0.4886941661831112,
+  0.49299383161798366,
+  0.5243712339155155,
+  0.5190889115516459
+ ],
+ "external_acc": 0.10714285714285714,
+ "per_class": {
+  "udaw": 0.1265,
+  "beraganna": 0.1671,
+  "ginnak": 0.2227,
+  "anathurak": 0.2227,
+  "karadarayak": 0.2615,
+  "balagena": 0.2177,
+  "ehata_wenna": 0.1759,
+  "parissamin": 0.1907,
+  "speech": 0.9815,
+  "ambulance": 0.7888,
+  "firetruck": 0.7828,
+  "horn": 0.8535,
+  "baby_cry": 0.9493,
+  "dog_bark": 0.8714,
+  "road_traffic": 0.8124,
+  "other": 0.5272
+ }
+}

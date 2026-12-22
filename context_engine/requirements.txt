@@ -1,0 +1,13 @@
+tensorflow==2.21.0
+librosa==0.11.0
+scikit-learn
+pandas
+h5py
+matplotlib
+requests
+remotezip
+soundfile
+fastapi
+uvicorn
+httpx
+pytest

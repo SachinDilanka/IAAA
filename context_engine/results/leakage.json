@@ -1,0 +1,10 @@
+{
+ "original_recipe_random_split": {
+  "acc": 0.9902597402597403,
+  "macro_f1": 0.9882838244809982
+ },
+ "same_model_group_split": {
+  "acc": 0.552261636108927,
+  "macro_f1": 0.425214349912552
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "before": {
+  "sit_acc": 0.7774074074074074,
+  "sit_f1": 0.827141592886735,
+  "urg_f1": 0.8050888649720531,
+  "critical_recall": 0.7950043066322136,
+  "false_alarm": 0.20789288231148695,
+  "pair_both": 0.5354166666666667,
+  "pair_alarm": 0.6638888888888889,
+  "calm_word_emergency": 0.9416666666666668,
+  "stressed_word_emergency": 0.9375
+ },
+ "after": {
+  "sit_acc": 0.9151851851851852,
+  "sit_f1": 0.914989150226979,
+  "urg_f1": 0.9126653722592136,
+  "critical_recall": 0.9319552110249786,
+  "false_alarm": 0.058491895701198025,
+  "pair_both": 0.7423611111111111,
+  "pair_alarm": 0.8847222222222223,
+  "calm_word_emergency": 0.0375,
+  "stressed_word_emergency": 0.9916666666666667
+ }
+}

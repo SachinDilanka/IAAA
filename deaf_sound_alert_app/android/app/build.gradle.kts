@@ -4,6 +4,8 @@ plugins {
 }
 
 android {
+    // Models are memory-mapped; compressing them breaks that.
+    androidResources { noCompress += "tflite" }
     namespace = "com.deafalert.app.deaf_sound_alert_app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion

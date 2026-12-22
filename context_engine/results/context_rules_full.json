@@ -1,0 +1,28 @@
+{
+ "model": "rules",
+ "ablation": "full",
+ "sit_acc": 0.43777777777777777,
+ "sit_f1": 0.4675685265443903,
+ "urg_f1": 0.3279990920440359,
+ "critical_recall": 0.6227390180878553,
+ "false_alarm": 0.3276955602536998,
+ "pair_both": 0.010416666666666666,
+ "pair_alarm": 0.33958333333333335,
+ "sd": {
+  "sit_acc": 0.0,
+  "sit_f1": 0.0,
+  "urg_f1": 0.0,
+  "critical_recall": 0.0,
+  "false_alarm": 0.0,
+  "pair_both": 0.0,
+  "pair_alarm": 0.0
+ },
+ "by_factor": {
+  "caregiver": 0.0,
+  "co_occurrence": 0.0,
+  "delivery_human": 0.025,
+  "delivery_word": 0.0375,
+  "horn_pattern": 0.0,
+  "siren_trend": 0.0
+ }
+}

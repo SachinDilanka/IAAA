@@ -1,166 +1,90 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'providers/app_provider.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/history_screen.dart';
-import 'screens/sound_config_screen.dart';
-import 'screens/smartwatch_screen.dart';
+import 'package:flutter/services.dart';
 
-void main() async {
+import 'screens/history_screen.dart';
+import 'screens/monitor_screen.dart';
+import 'screens/settings_screen.dart';
+import 'screens/watch_screen.dart';
+import 'services/app_controller.dart';
+
+const blue = Color(0xFF1557D6);
+const ink = Color(0xFF0A0F1A);
+const mist = Color(0xFFF1F6FF);
+
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(
-    ChangeNotifierProvider(
-      create: (_) => AppProvider()..init(),
-      child: const DeafSoundAlertApp(),
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
+  runApp(SoundAwareApp(controller: AppController()..init()));
+}
+
+ThemeData appTheme() {
+  final scheme = ColorScheme.fromSeed(seedColor: blue).copyWith(
+    primary: blue,
+    onPrimary: Colors.white,
+    surface: Colors.white,
+    onSurface: ink,
+    surfaceContainerHighest: mist,
+    error: ink,
+  );
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: Colors.white,
+    fontFamilyFallback: const ['NotoSansSinhala'],
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.white,
+      foregroundColor: ink,
+      surfaceTintColor: Colors.white,
+      titleTextStyle: TextStyle(color: ink, fontSize: 24, fontWeight: FontWeight.w700),
+    ),
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      indicatorColor: Color(0xFFD9E7FF),
     ),
   );
 }
 
-class DeafSoundAlertApp extends StatelessWidget {
-  const DeafSoundAlertApp({super.key});
+class SoundAwareApp extends StatelessWidget {
+  const SoundAwareApp({super.key, required this.controller});
+  final AppController controller;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Deaf Alert - Sinhala & Sound Detection',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0F172A),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF2563EB),
-          secondary: Color(0xFF059669),
-          surface: Color(0xFF1E293B),
+  Widget build(BuildContext context) =>
+      MaterialApp(title: 'Sound Aware', debugShowCheckedModeBanner: false, theme: appTheme(), home: Home(c: controller));
+}
+
+class Home extends StatefulWidget {
+  const Home({super.key, required this.c});
+  final AppController c;
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: widget.c,
+        builder: (context, _) => Scaffold(
+          body: SafeArea(
+            child: [
+              MonitorScreen(c: widget.c),
+              HistoryScreen(c: widget.c),
+              WatchScreen(c: widget.c),
+              SettingsScreen(c: widget.c),
+            ][_tab],
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.hearing), label: 'Listen'),
+              NavigationDestination(icon: Icon(Icons.history), label: 'History'),
+              NavigationDestination(icon: Icon(Icons.watch_outlined), label: 'Watch'),
+              NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Settings'),
+            ],
+          ),
         ),
-        textTheme: GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme),
-      ),
-      home: const MainNavigationScreen(),
-    );
-  }
-}
-
-class MainNavigationScreen extends StatefulWidget {
-  const MainNavigationScreen({super.key});
-
-  @override
-  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
-}
-
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _currentIndex = 0;
-
-  final List<Widget> _screens = const [
-    DashboardScreen(),
-    HistoryScreen(),
-    SoundConfigScreen(),
-    SmartwatchScreen(),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Consumer<AppProvider>(
-      builder: (context, provider, child) {
-        if (provider.isLoading) {
-          return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(color: Color(0xFF00D2FF)),
-            ),
-          );
-        }
-
-        return Scaffold(
-          appBar: AppBar(
-            backgroundColor: const Color(0xFF111A2E),
-            elevation: 0,
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: provider.isListening
-                        ? const Color(0xFFFF3B30).withValues(alpha: 0.2)
-                        : Colors.white10,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.hearing_rounded,
-                    color: provider.isListening
-                        ? const Color(0xFFFF3B30)
-                        : const Color(0xFF00D2FF),
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'DEAF SOUND ALERT',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 16,
-                        letterSpacing: 1.0,
-                        color: Colors.white,
-                      ),
-                    ),
-                    Text(
-                      provider.isListening ? '● LIVE LISTENING' : 'OFFLINE MODE',
-                      style: TextStyle(
-                        color: provider.isListening
-                            ? const Color(0xFFFF3B30)
-                            : Colors.white54,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            actions: [
-              IconButton(
-                icon: Icon(
-                  Icons.watch_rounded,
-                  color: provider.isSmartwatchConnected
-                      ? const Color(0xFF34C759)
-                      : Colors.white38,
-                ),
-                onPressed: () => setState(() => _currentIndex = 3),
-              ),
-            ],
-          ),
-          body: IndexedStack(
-            index: _currentIndex,
-            children: _screens,
-          ),
-          bottomNavigationBar: BottomNavigationBar(
-            currentIndex: _currentIndex,
-            onTap: (index) => setState(() => _currentIndex = index),
-            backgroundColor: const Color(0xFF111A2E),
-            selectedItemColor: const Color(0xFF00D2FF),
-            unselectedItemColor: Colors.white38,
-            type: BottomNavigationBarType.fixed,
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.dashboard_rounded),
-                label: 'Monitor',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.history_rounded),
-                label: 'History',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.tune_rounded),
-                label: 'Sound Priority',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.watch_rounded),
-                label: 'Smartwatch',
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+      );
 }
