@@ -105,8 +105,33 @@ def main():
     if (RESULTS / "real_clips.json").exists():
         L += ["## D. Shipped TFLite pipeline on real, unmixed held-out recordings", "", "| Recording type | Clips | Raised an emergency | Raised any alert | Most common situations |", "|---|---|---|---|---|"]
         L += [f"| {k.replace('_', ' ')} | {r['n']} | {r['emergency']:.0%} | {r['any_alert']:.0%} | {', '.join(f'{a} {n}' for a, n in r['situations'].items())} |" for k, r in json.loads((RESULTS / "real_clips.json").read_text()).items()]
+    evidence_figures(full)
     (RESULTS / "RESULTS.md").write_text("\n".join(L) + "\n", encoding="utf8")
     print("best", b)
+
+
+def evidence_figures(full):
+    J = lambda n: json.loads((RESULTS / n).read_text())
+    bars([(NAME[r["model"]], (r["sit_f1"] + r["urg_f1"]) / 2) for r in full], "Context models: mean of situation and urgency F1", RESULTS / "fig_context.png", NAME[full[0]["model"]])
+    bars([(NAME[r["model"]], r["false_alarm"]) for r in full], "Calm scenes wrongly called an emergency (lower is better)", RESULTS / "fig_false_alarms.png", NAME[full[0]["model"]])
+    c = {"About 1 s": J("context_tcn_ctx1.json"), "About 3 s": J("context_tcn_ctx5.json"), "About 10 s (shipped)": J("context_tcn_full.json")}
+    fig, axs = plt.subplots(1, 3, figsize=(11, 3.2))
+    for ax, (k, n) in zip(axs, (("sit_f1", "Situation F1"), ("critical_recall", "Emergencies caught"), ("pair_both", "Both context twins right"))):
+        v = [r[k] for r in c.values()]
+        ax.bar(list(c), v, width=.6, color=[PALE, PALE, BLUE])
+        for i, x in enumerate(v): ax.text(i, x + .02, f"{x:.2f}", ha="center", fontsize=11)
+        ax.set_ylim(0, 1.1); ax.set_yticks([]); ax.tick_params(length=0, labelsize=8.5)
+        for q in ax.spines.values(): q.set_visible(False)
+        ax.set_title(n, loc="left", fontsize=11, fontweight="bold")
+    fig.suptitle("TCN retrained with less context memory", x=.13, ha="left", fontsize=12, fontweight="bold", y=1.06)
+    fig.savefig(RESULTS / "fig_memory.png", dpi=160, bbox_inches="tight"); plt.close(fig)
+    k = J("leakage.json")
+    bars([("Old test: copies in training and test", k["original_recipe_random_split"]["acc"]), ("Fair test: unseen recordings", k["same_model_group_split"]["acc"])],
+         "Previous DNN, accuracy", RESULTS / "fig_leakage.png", "Fair test: unseen recordings")
+    v = {a: r for a, r in J("voice.json").items() if isinstance(r, dict)}
+    lab = {"gb": "Gradient boosting", "rf": "Random forest", "svm": "SVM", "mlp": "MLP (shipped)", "logreg": "Logistic regression"}
+    nm = lambda a: lab[a.split("_")[0]] + {"prosody": ", prosody", "embedding": ", YAMNet", "both": ", prosody + YAMNet"}[a.split("_")[1]]
+    bars([(nm(a), r["auc"]) for a, r in v.items()], "Voice urgency models, AUC (loudness excluded)", RESULTS / "fig_voice.png", "MLP (shipped), prosody")
 
 
 if __name__ == "__main__":
