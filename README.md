@@ -84,6 +84,17 @@ so the ESC-50 "any alert" figures are not an independent test of it.
 carries most of how a voice sounds. They remain because the voice-stress explanation on screen uses them. The context model's
 advantage over a GRU is not statistically significant on urgency (p = 0.84); over single windows (p < 0.001) and the fixed table (p < 0.001) it is.
 
+**8. About 10 seconds of memory matters.** TCNs retrained with less history (two seeds):
+
+| Memory | Situation F1 | Emergency recall | Pairs with both twins right |
+|---|---|---|---|
+| Latest reading only (about 1 s) | 0.523 | 0.399 | 9.2% |
+| 5 readings (about 3 s) | 0.680 | 0.550 | 45.5% |
+| 20 readings (about 10 s, shipped) | 0.916 | 0.942 | 78.5% |
+
+Part of this gap is simply that a sound heard earlier is no longer in view, not only that its order is lost: a network that scores
+each window alone but still sees all 10 s reaches 0.889 and 64.2%. Removing the YAMNet embedding instead lowers the result to 0.777 and 51.2%.
+
 ## Data
 
 | Source | Use | Licence |

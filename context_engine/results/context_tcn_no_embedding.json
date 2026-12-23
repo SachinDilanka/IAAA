@@ -1,0 +1,29 @@
+{
+ "model": "tcn",
+ "ablation": "no_embedding",
+ "params": 350604,
+ "sit_acc": 0.8105555555555555,
+ "sit_f1": 0.7769008852175844,
+ "urg_f1": 0.8012610835463851,
+ "critical_recall": 0.851421188630491,
+ "false_alarm": 0.10676532769556024,
+ "pair_both": 0.5125,
+ "pair_alarm": 0.809375,
+ "sd": {
+  "sit_acc": 0.01944444444444443,
+  "sit_f1": 0.020116263626344222,
+  "urg_f1": 0.007459532384040735,
+  "critical_recall": 0.016795865633074947,
+  "false_alarm": 0.00317124735729387,
+  "pair_both": 0.010416666666666685,
+  "pair_alarm": 0.017708333333333326
+ },
+ "by_factor": {
+  "caregiver": 0.84375,
+  "co_occurrence": 0.18125,
+  "delivery_human": 0.65,
+  "delivery_word": 0.8500000000000001,
+  "horn_pattern": 0.01875,
+  "siren_trend": 0.53125
+ }
+}

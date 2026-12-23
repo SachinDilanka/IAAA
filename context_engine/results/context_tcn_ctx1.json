@@ -1,0 +1,29 @@
+{
+ "model": "tcn",
+ "ablation": "ctx1",
+ "params": 350604,
+ "sit_acc": 0.55,
+ "sit_f1": 0.5226926163775572,
+ "urg_f1": 0.5609955170137513,
+ "critical_recall": 0.39922480620155043,
+ "false_alarm": 0.05496828752642706,
+ "pair_both": 0.09166666666666667,
+ "pair_alarm": 0.446875,
+ "sd": {
+  "sit_acc": 0.011111111111111127,
+  "sit_f1": 0.01605949774328619,
+  "urg_f1": 0.0034695231536728266,
+  "critical_recall": 0.011627906976744179,
+  "false_alarm": 0.014799154334038056,
+  "pair_both": 0.012500000000000004,
+  "pair_alarm": 0.01979166666666668
+ },
+ "by_factor": {
+  "caregiver": 0.0375,
+  "co_occurrence": 0.0,
+  "delivery_human": 0.0,
+  "delivery_word": 0.14375,
+  "horn_pattern": 0.0,
+  "siren_trend": 0.36875
+ }
+}
