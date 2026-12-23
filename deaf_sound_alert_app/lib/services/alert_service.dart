@@ -91,9 +91,9 @@ class AlertService {
 
   Future<void> _notify(Reading r, int i) => _notifications.show(
         // A fresh id each time, otherwise watches treat it as a silent update.
-        r.situation.index * 10 + i,
-        '${r.urgency.label.toUpperCase()}: ${r.situation.title}',
-        '${r.situation.sinhala}. ${r.reasons.take(2).join('. ')}',
+        r.title.hashCode % 100000 * 10 + i,
+        '${r.urgency.label.toUpperCase()}: ${r.title}',
+        '${r.sinhala}. ${r.reasons.take(2).join('. ')}',
         NotificationDetails(
           android: AndroidNotificationDetails(
             'situation_${r.urgency.name}',
@@ -103,7 +103,7 @@ class AlertService {
             category: AndroidNotificationCategory.alarm,
             visibility: NotificationVisibility.public,
             fullScreenIntent: r.urgency == Urgency.critical,
-            color: const Color(0xFF1557D6),
+            color: r.urgency == Urgency.critical ? emergencyRed : const Color(0xFF1557D6),
           ),
         ),
       );

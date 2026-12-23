@@ -33,8 +33,12 @@ class HistoryScreen extends StatelessWidget {
                     final h = c.history[i];
                     return ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-                      leading: Icon(h.situation.icon, color: h.urgency == Urgency.critical ? ink : blue, size: 30),
-                      title: Text(h.situation.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17)),
+                      leading: Icon(h.situation.icon, color: h.urgency == Urgency.critical ? emergencyRed : blue, size: 30),
+                      title: Text(h.title,
+                          style: TextStyle(
+                              color: h.urgency == Urgency.critical ? emergencyRed : ink,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 17)),
                       subtitle: Text([h.urgency.label, ...h.reasons].join('. ')),
                       trailing: Text(DateFormat('d MMM\nHH:mm').format(h.time), textAlign: TextAlign.end),
                     );

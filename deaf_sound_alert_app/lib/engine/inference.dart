@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 
+import 'open_set.dart';
+
 const sampleRate = 16000;
 const windowSamples = 15600; // 0.975 s
 const hopSamples = 7680; // 0.48 s
@@ -45,6 +47,7 @@ class Percept {
 /// Everything the situation engine needs from the neural networks.
 abstract class SoundModels {
   List<String> get events;
+  OpenSetConfig get openSet;
   List<String> get audioSet;
   double get criticalThreshold;
 
@@ -64,20 +67,24 @@ abstract class SoundModels {
 }
 
 class TfliteModels implements SoundModels {
-  TfliteModels._(this._perception, this._event, this._voice, this._context, this._meta);
+  TfliteModels._(this._perception, this._event, this._voice, this._context, this._meta, this.openSet);
 
   final Interpreter _perception, _event, _voice, _context;
   final Map<String, dynamic> _meta;
+  @override
+  final OpenSetConfig openSet;
 
   static Future<TfliteModels> load() async {
     final meta = jsonDecode(await rootBundle.loadString('assets/models/bundle.json')) as Map<String, dynamic>;
+    final openSet = OpenSetConfig.fromJson(
+        jsonDecode(await rootBundle.loadString('assets/models/openset.json')) as Map<String, dynamic>);
     Future<Interpreter> open(String n) async {
       final i = await Interpreter.fromAsset('assets/models/$n.tflite', options: InterpreterOptions()..threads = 2);
       i.allocateTensors();
       return i;
     }
 
-    return TfliteModels._(await open('perception'), await open('event'), await open('voice'), await open('context'), meta);
+    return TfliteModels._(await open('perception'), await open('event'), await open('voice'), await open('context'), meta, openSet);
   }
 
   @override

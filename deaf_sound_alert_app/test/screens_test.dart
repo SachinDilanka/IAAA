@@ -1,4 +1,5 @@
 import 'package:deaf_sound_alert_app/main.dart';
+import 'package:deaf_sound_alert_app/models/live_feed.dart';
 import 'package:deaf_sound_alert_app/models/situation.dart';
 import 'package:deaf_sound_alert_app/services/app_controller.dart';
 import 'package:flutter/material.dart';
@@ -30,6 +31,21 @@ void main() {
     expect(find.text('Emergency'), findsOneWidget);
     expect(find.text('Ambulance / medical emergency'), findsOneWidget);
     expect(find.text('Getting louder'), findsOneWidget);
+    expect(t.widget<Text>(find.text('Ambulance / medical emergency')).style!.color, emergencyRed);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('live words appear green in conversation and red in an emergency', (t) async {
+    final c = AppController();
+    await show(t, c);
+    c.feed
+      ..speech('කොහොමද ඔයාට', true, DateTime(2026))
+      ..items.insert(0, FeedItem(DateTime(2026), FeedKind.speech, 'බේරගන්න', urgency: Urgency.critical))
+      ..endLine();
+    await t.pump();
+    await t.scrollUntilVisible(find.text("කොහොමද ඔයාට"), 200, scrollable: find.byType(Scrollable).first);
+    expect(t.widget<Text>(find.text('කොහොමද ඔයාට')).style!.color, conversationGreen);
+    expect(t.widget<Text>(find.text('බේරගන්න')).style!.color, emergencyRed);
     expect(t.takeException(), isNull);
   });
 }

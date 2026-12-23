@@ -35,6 +35,20 @@ Word recognition (8 Sinhala words) and the voice-stress score run beside this pa
 screen; they never trigger an alert. There is no word list in the alert path. One deliberate exception exists for safety:
 a clearly heard horn, siren, alarm or scream always gives at least a *notice*. It can never create an emergency by itself.
 
+**Situations outside the eight** go to an open-set layer (`context_engine/openset.py`, `lib/engine/open_set.dart`):
+
+- *Naming:* 521 AudioSet sounds, grouped into 31 plain names in English and Sinhala ("Someone at the door"). Anything else keeps its AudioSet name.
+- *Newness:* each sound has a running background of about 30 s. A sound that is clearly heard and was not there before gives a
+  notice; a constant fan or television fades out. No list says which sounds matter.
+- *Teaching:* the user names a sound just heard and chooses its priority. It is recognised later by embedding similarity, without retraining.
+
+**Live screen.** Speech is captioned while alerts keep running: on Android 13+ the same microphone stream feeds both.
+Ordinary conversation is green, emergencies are red, and each also has an icon and a text label.
+
+![Calm Sinhala speech, a door knock, a siren](context_engine/results/fig_app.png)
+
+*Android 16 emulator, real recordings replayed through the app (`tool/replay.dart`): calm Sinhala, a door knock, a siren.*
+
 ## How the panel comments were addressed
 
 | Comment | Response | Evidence |
@@ -95,6 +109,24 @@ advantage over a GRU is not statistically significant on urgency (p = 0.84); ove
 Part of this gap is simply that a sound heard earlier is no longer in view, not only that its order is lost: a network that scores
 each window alone but still sees all 10 s reaches 0.889 and 64.2%. Removing the YAMNet embedding instead lowers the result to 0.777 and 51.2%.
 
+**9. Sounds outside the training classes.** Thresholds set on 168 ESC-50 clips, tested on 168 others and 520 calm Sinhala sentences:
+
+| | Result |
+|---|---|
+| Correct name, all 24 categories | 73% |
+| Correct name, 20 categories never used as a trained situation | 70% |
+| New sound strong enough to give a notice | 71% |
+| Calm sentences that gave a false notice | 0.6% |
+| Taught sound found again after 1 / 3 / 5 examples | 51% / 77% / 86% |
+| Other sounds mistaken for a taught one | at most 1.0% |
+| Main text on screen right most of the time: context network alone / with this layer | 12% / 58% |
+| Calm sentences shown as conversation, before / after | 89% / 97% (n = 150) |
+
+Washing machines (0 of 7), crackling fire and wind (1 of 7 each) and footsteps (2 of 7) are named poorly. The rule that a specific name wins over a parent
+class ("dog" over "animal") and the rules for the main text were refined after seeing these results, so the figures are slightly optimistic
+(the first run named 49%). Some ESC-50 non-test categories were used as
+background in the training scenes. Numbers: `context_engine/results/openset.json`, `headline.json`.
+
 ## Data
 
 | Source | Use | Licence |
@@ -112,7 +144,10 @@ RAVDESS and ESC-50 are for non-commercial use. Audio is not stored in this repos
 - **Stressed Sinhala is simulated.** The dataset's "shouting" clips are close to amplified normal speech: with level removed,
   pitch does not separate them (AUC about 0.5). Pitch and spectral changes were measured on real actors and applied to Sinhala clips.
 - Dog barks come from 4 original recordings and fire crackle from 14 clips.
+- Run on an emulator only so far. Microphone, vibration and the watch still need a test on a real phone.
 - Not yet tested with deaf users, nor over long real-world listening.
+- Sinhala captions depend on the phone's speech service and normally need internet. Offline, only the 8 trained words are shown.
+- The open-set layer can name a wrong sound or give none. "Any situation" is not solved, only degraded gracefully.
 - It can miss an emergency. It must not be a person's only safety measure.
 
 **Next study:** 10 to 15 consenting Sinhala speakers, calm and genuinely raised voices; three listeners rating urgency
@@ -146,7 +181,7 @@ python -m context_engine.provenance && python -m context_engine.exp_events prep
 python -m context_engine.effort && python -m context_engine.features effort
 python -m context_engine.scenes train0 train1 train2 train3 val test pairs valpairs
 PY=python LOGS=logs bash context_engine/run_all.sh
-python -m context_engine.select select && python -m context_engine.report
+python -m context_engine.select select && python -m context_engine.openset && python -m context_engine.exp_headline && python -m context_engine.report
 ```
 
 `external/` also needs `yamnet.h5` from Google's
@@ -154,8 +189,13 @@ python -m context_engine.select select && python -m context_engine.report
 
 ## Privacy
 
-Audio is analysed in memory and never saved. Nothing leaves the phone unless *Second opinion online* is on; then only the
-last 10 s are sent, to the server address you typed. Use HTTPS outside your own network.
+Audio is analysed in memory and never saved. Captions stay on screen only and are not stored. Two features can send sound off the phone:
+
+- *Live captions* (on by default, Android 13+): audio is passed to the phone's speech service **only while someone is speaking** (and 4 s after). That
+  service is usually Google's and may use the internet. Switch it off in Settings.
+- *Second opinion online* (off by default): the last 10 s go to the server address you typed. Use HTTPS outside your own network.
+
+A taught sound is stored on the phone as 1,024 numbers, not as audio.
 
 ## Folders
 

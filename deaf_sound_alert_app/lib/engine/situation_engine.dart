@@ -3,16 +3,26 @@ import 'dart:typed_data';
 
 import '../models/situation.dart';
 import 'inference.dart';
+import 'open_set.dart';
 
 /// Turns a 16 kHz stream into [Reading]s.
 ///
 /// There is no word list or sound -> priority table here: urgency comes from the context
 /// model, which sees ~10 s of acoustic embeddings and prosody. Recognised words and sounds are
-/// only used to explain the result.
+/// only used to explain the result. [OpenSet] covers sounds outside the trained situations; it can
+/// add a notice, and an emergency only for a sound the user marked as one.
 class SituationEngine {
-  SituationEngine(this.models);
+  SituationEngine(this.models) : openSet = OpenSet(models.openSet, models.audioSet);
 
   final SoundModels models;
+  final OpenSet openSet;
+
+  /// Buzz lightly for a sound that is new here.
+  bool noticeNewSounds = true;
+
+  /// How long the microphone has delivered nothing at all. Android does this when another app
+  /// takes it over; real rooms are never exactly zero.
+  double silencedSeconds = 0;
   final _audio = Float32List(eventSamples);
   final List<Percept?> _memory = List.filled(memorySteps, null, growable: true);
   int _pending = 0;
@@ -27,7 +37,14 @@ class SituationEngine {
     _memory.fillRange(0, memorySteps, null);
     _pending = _received = 0;
     _urgency = _situation = null;
-    level = 0;
+    level = silencedSeconds = 0;
+    openSet.reset();
+  }
+
+  /// Sound to remember when the user teaches the app; null until something was heard.
+  Float32List? example() {
+    final known = _memory.whereType<Percept>().toList();
+    return known.isEmpty ? null : openSet.example(known);
   }
 
   /// The most recent audio (up to 2 s) is kept in [_audio]; a reading is made every hop.
@@ -46,6 +63,7 @@ class SituationEngine {
         e += v * v;
       }
       final db = 10 * math.log(e / take + 1e-9) / math.ln10;
+      silencedSeconds = e == 0 ? silencedSeconds + take / sampleRate : 0;
       level = ((db + 65) / 55).clamp(0.0, 1.0);
       i += take;
       _pending += take;
@@ -74,9 +92,13 @@ class SituationEngine {
     _urgency = _smooth(_urgency, u);
     _situation = _smooth(_situation, s);
     var urgency = decide(_urgency!, models.criticalThreshold);
+    final taught = openSet.match(last);
+    final novel = openSet.newSound(known.last);
     // Safety floor: a clearly heard horn, siren or alarm is never silent. Notice only;
-    // emergencies always come from the context model.
-    if (urgency == Urgency.none && _alarmHeard(known)) urgency = Urgency.notice;
+    // otherwise emergencies come from the context model, or from a sound the user marked as one.
+    var floor = _alarmHeard(known) || (noticeNewSounds && novel != null) ? Urgency.notice : Urgency.none;
+    if (taught != null) floor = floor.atLeast(taught.urgency);
+    urgency = urgency.atLeast(floor);
     final si = _argmax(_situation!);
 
     final ev = models.event(Float32List.fromList(_audio), last);
@@ -91,6 +113,12 @@ class SituationEngine {
       confidence: _situation![si],
       situationProbs: List.of(_situation!),
       urgencyProbs: List.of(_urgency!),
+      floor: floor,
+      sounds: openSet.name(last),
+      newSound: novel,
+      taught: taught == null ? null : NamedSound('taught:${taught.name}', taught.name, '', 1),
+      taughtUrgency: taught?.urgency ?? Urgency.none,
+      speaking: speaking,
       heard: _heard(last),
       word: word,
       voiceStress: speaking ? models.voice(last) : null,
@@ -146,7 +174,7 @@ class SituationEngine {
 /// Decides when a stream of readings becomes an alert the user should feel.
 class AlertGate {
   DateTime? _last;
-  Situation? _situation;
+  String? _what;
   Urgency _urgency = Urgency.none;
   Urgency _previous = Urgency.none;
 
@@ -158,7 +186,7 @@ class AlertGate {
 
   void reset() {
     _last = null;
-    _situation = null;
+    _what = null;
     _urgency = _previous = Urgency.none;
   }
 
@@ -171,12 +199,13 @@ class AlertGate {
     final last = _last;
     final escalated = steady.index > _urgency.index;
     final expired = last == null || now.difference(last) >= _repeat[steady]!;
-    final changed = r.situation != _situation &&
+    final what = r.taught?.id ?? r.newSound?.id ?? (r.situation == Situation.ambient ? _what : r.situation.name);
+    final changed = what != _what &&
         steady.index >= _urgency.index &&
         (last == null || now.difference(last) > const Duration(seconds: 4));
     if (!escalated && !expired && !changed) return false;
     _last = now;
-    _situation = r.situation;
+    _what = what;
     _urgency = steady;
     return true;
   }

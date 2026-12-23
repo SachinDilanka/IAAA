@@ -15,6 +15,7 @@ class MainActivity : FlutterActivity() {
     private var cameraManager: CameraManager? = null
     private var cameraId: String? = null
     private val handler = Handler(Looper.getMainLooper())
+    private var captions: CaptionStream? = null
     private val activeRunnables = mutableListOf<Runnable>()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -49,6 +50,20 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        val captionChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.deafalert.app/captions")
+        captions?.release()
+        val stream = CaptionStream(applicationContext, captionChannel).also { captions = it }
+        captionChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "supported" -> result.success(CaptionStream.supported(this))
+                "start" -> { stream.start(call.arguments as String); result.success(null) }
+                "feed" -> { stream.feed(call.arguments as ByteArray); result.success(null) }
+                "wake" -> { stream.wake(); result.success(null) }
+                "stop" -> { stream.stop(); result.success(null) }
+                else -> result.notImplemented()
+            }
+        }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "hasFlashlight" -> {
@@ -74,6 +89,12 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onDestroy() {
+        captions?.release()
+        captions = null
+        super.onDestroy()
     }
 
     private fun setTorchMode(enabled: Boolean) {

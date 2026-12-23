@@ -1,0 +1,149 @@
+{
+ "threshold": 0.8,
+ "show_threshold": 0.3,
+ "calm_speech_wrongly_named": 0.1076923076923077,
+ "taught_threshold": 0.66,
+ "name_right": 0.7261904761904762,
+ "name_given": 0.9702380952380952,
+ "new_sound_noticed": 0.7083333333333334,
+ "calm_speech_false_notice": 0.0057692307692307696,
+ "untrained_categories_right": 0.7,
+ "n_test": 168,
+ "n_calm": 520,
+ "per_category_right_named_total": {
+  "car_horn": [
+   5,
+   7,
+   7
+  ],
+  "church_bells": [
+   7,
+   7,
+   7
+  ],
+  "clapping": [
+   7,
+   7,
+   7
+  ],
+  "clock_alarm": [
+   7,
+   7,
+   7
+  ],
+  "coughing": [
+   5,
+   6,
+   7
+  ],
+  "crackling_fire": [
+   1,
+   7,
+   7
+  ],
+  "crow": [
+   7,
+   7,
+   7
+  ],
+  "crying_baby": [
+   6,
+   7,
+   7
+  ],
+  "dog": [
+   7,
+   7,
+   7
+  ],
+  "door_wood_knock": [
+   5,
+   7,
+   7
+  ],
+  "engine": [
+   4,
+   6,
+   7
+  ],
+  "fireworks": [
+   6,
+   7,
+   7
+  ],
+  "footsteps": [
+   2,
+   7,
+   7
+  ],
+  "glass_breaking": [
+   7,
+   7,
+   7
+  ],
+  "helicopter": [
+   4,
+   6,
+   7
+  ],
+  "keyboard_typing": [
+   7,
+   7,
+   7
+  ],
+  "laughing": [
+   5,
+   5,
+   7
+  ],
+  "rain": [
+   7,
+   7,
+   7
+  ],
+  "siren": [
+   6,
+   7,
+   7
+  ],
+  "thunderstorm": [
+   6,
+   7,
+   7
+  ],
+  "train": [
+   7,
+   7,
+   7
+  ],
+  "vacuum_cleaner": [
+   3,
+   7,
+   7
+  ],
+  "washing_machine": [
+   0,
+   7,
+   7
+  ],
+  "wind": [
+   1,
+   7,
+   7
+  ]
+ },
+ "taught": {
+  "1_example": {
+   "found": 0.5053418803418803,
+   "false_match": 0.0036880100439422472
+  },
+  "3_example": {
+   "found": 0.773989898989899,
+   "false_match": 0.008043000627746391
+  },
+  "5_example": {
+   "found": 0.8611111111111112,
+   "false_match": 0.009533898305084746
+  }
+ }
+}

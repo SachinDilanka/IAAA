@@ -1,19 +1,28 @@
 import 'package:flutter/material.dart';
 
+const emergencyRed = Color(0xFFC4161C);
+const conversationGreen = Color(0xFF0B7A3B);
+
 /// Priority of an alert. Order matters: it is the model's urgency output.
 enum Urgency { none, notice, warning, critical }
 
 extension UrgencyStyle on Urgency {
   String get label => const ['No alert', 'Notice', 'Warning', 'Emergency'][index];
 
-  /// White / blue / black only: darker means more urgent.
+  Urgency atLeast(Urgency o) => index >= o.index ? this : o;
+
+  /// Red is used for emergencies only.
   Color get background => const [
         Color(0xFFFFFFFF),
         Color(0xFFE3EEFF),
         Color(0xFF1557D6),
-        Color(0xFF0A0F1A),
+        Color(0xFFFFFFFF),
       ][index];
-  Color get foreground => index >= 2 ? Colors.white : const Color(0xFF0A0F1A);
+  Color get foreground => switch (this) {
+        Urgency.critical => emergencyRed,
+        Urgency.warning => Colors.white,
+        _ => const Color(0xFF0A0F1A),
+      };
 }
 
 /// Situations, in the order of the context model's output.
@@ -76,6 +85,13 @@ const keywordKeys = {
   'udaw', 'beraganna', 'ginnak', 'anathurak', 'karadarayak', 'balagena', 'ehata_wenna', 'parissamin',
 };
 
+/// A sound named by the open-set layer or by the user.
+class NamedSound {
+  const NamedSound(this.id, this.en, this.si, this.score);
+  final String id, en, si;
+  final double score;
+}
+
 /// One reading of the situation, made every 0.48 s from the last ~10 s of sound.
 class Reading {
   const Reading({
@@ -91,6 +107,12 @@ class Reading {
     this.syllableRate,
     this.levelTrend = 0,
     this.checkedOnline = false,
+    this.floor = Urgency.none,
+    this.sounds = const [],
+    this.newSound,
+    this.taught,
+    this.taughtUrgency = Urgency.none,
+    this.speaking = false,
   });
 
   final Situation situation;
@@ -110,8 +132,81 @@ class Reading {
   final double levelTrend;
   final bool checkedOnline;
 
+  /// Lowest urgency allowed by the safety floor, a new sound or a taught sound.
+  final Urgency floor;
+  final List<NamedSound> sounds;
+  final NamedSound? newSound;
+  final NamedSound? taught;
+  final Urgency taughtUrgency;
+  final bool speaking;
+
+  /// The same moment with the server's view mixed in.
+  Reading withOpinion({
+    required Situation situation,
+    required Urgency urgency,
+    required double confidence,
+    required List<double> situationProbs,
+    required List<double> urgencyProbs,
+  }) =>
+      Reading(
+        situation: situation,
+        urgency: urgency,
+        confidence: confidence,
+        situationProbs: situationProbs,
+        urgencyProbs: urgencyProbs,
+        heard: heard,
+        word: word,
+        voiceStress: voiceStress,
+        pitchHz: pitchHz,
+        syllableRate: syllableRate,
+        levelTrend: levelTrend,
+        checkedOnline: true,
+        floor: floor,
+        sounds: sounds,
+        newSound: newSound,
+        taught: taught,
+        taughtUrgency: taughtUrgency,
+        speaking: speaking,
+      );
+
+  /// The context model must pick one of eight. Do not say "conversation" when nobody speaks, nor
+  /// name a danger while the model itself sees no urgency.
+  Situation get _shown {
+    const danger = {Situation.distress, Situation.fire, Situation.medical, Situation.roadDanger};
+    final quietDanger = urgency == Urgency.none && danger.contains(situation);
+    if (quietDanger) return speaking ? Situation.conversation : Situation.ambient;
+    return situation == Situation.conversation && !speaking && sounds.isNotEmpty ? Situation.ambient : situation;
+  }
+
+  /// What the open-set layer adds when the trained situations do not describe the moment.
+  NamedSound? get _named {
+    if (taught != null && taughtUrgency.index >= urgency.index) return taught;
+    if (urgency.index >= Urgency.warning.index) return null;
+    if (newSound != null) return newSound;
+    final vague = _shown == Situation.ambient || _shown != situation;
+    return vague && sounds.isNotEmpty ? sounds.first : null;
+  }
+
+  String get title => _named?.en ?? _shown.title;
+  String get sinhala => _named == null ? _shown.sinhala : _named!.si;
+  bool get isOpenSet => _named != null;
+  IconData get icon => _named == null
+      ? _shown.icon
+      : _named == taught
+          ? Icons.bookmark
+          : Icons.hearing;
+
+  /// Green for ordinary conversation, red for an emergency.
+  Color get color => urgency == Urgency.critical
+      ? emergencyRed
+      : !isOpenSet && _shown == Situation.conversation
+          ? conversationGreen
+          : const Color(0xFF0A0F1A);
+
   /// Plain-language evidence for the decision.
   List<String> get reasons => [
+        if (taught != null) 'You taught the app this sound: ${taught!.en}',
+        if (newSound != null) 'New here: ${newSound!.en}',
         if (word != null) 'Heard the word ${eventNames[word] ?? word}',
         if (heard.isNotEmpty) 'Sounds like: ${heard.join(', ')}',
         if (voiceStress != null)
@@ -125,13 +220,16 @@ class Reading {
 }
 
 class AlertRecord {
-  AlertRecord(this.time, this.situation, this.urgency, this.confidence, this.reasons);
+  AlertRecord(this.time, this.situation, this.urgency, this.confidence, this.reasons, {String? title, String? sinhala})
+      : title = title ?? situation.title,
+        sinhala = sinhala ?? situation.sinhala;
 
   final DateTime time;
   final Situation situation;
   final Urgency urgency;
   final double confidence;
   final List<String> reasons;
+  final String title, sinhala;
 
   Map<String, dynamic> toJson() => {
         't': time.toIso8601String(),
@@ -139,6 +237,8 @@ class AlertRecord {
         'u': urgency.name,
         'c': confidence,
         'r': reasons,
+        'n': title,
+        'l': sinhala,
       };
 
   static AlertRecord fromJson(Map<String, dynamic> j) => AlertRecord(
@@ -147,5 +247,7 @@ class AlertRecord {
         Urgency.values.byName(j['u'] as String),
         (j['c'] as num).toDouble(),
         (j['r'] as List).cast<String>(),
+        title: j['n'] as String?,
+        sinhala: j['l'] as String?,
       );
 }
