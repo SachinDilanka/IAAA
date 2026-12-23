@@ -3,6 +3,19 @@
 IT23218758, Suraweera T.R.S. All figures come from the saved results in this folder (`python -m context_engine.report`).
 Full tables: [RESULTS.md](RESULTS.md). Limits: [README.md](../../README.md#limits).
 
+## Checklist
+
+| What was tested | Result | Evidence |
+|---|---|---|
+| 1. The same sound in different contexts | Both contexts right in 79% of 400 pairs; fixed rules 1% | [Table C](RESULTS.md), figure 1.2 |
+| 2. Several sounds at once | 900 mixed scenes, situation F1 0.92. Weakest: dog and a cry for help together, 55% of pairs | [Table C](RESULTS.md), [scenes.py](../scenes.py) |
+| 3. The scene changes while listening | New situation right after 92% of 400 changes; right both before and after in 85% | [transition.json](transition.json), [exp_transition.py](../exp_transition.py) |
+| 4. Sounds that were not trained situations | 70% named correctly (20 categories); main text right for 58% of all 24 categories tested | [openset.json](openset.json), [headline.json](headline.json) |
+| 5. Compared with ground truth labels | Accuracy, F1, recall, false alarm rate, AUC, confusion matrices, McNemar test | [RESULTS.md](RESULTS.md) |
+
+For test 3, two held-out scenes with different labels were played one after the other, about 10 s each. An emergency was detected after
+91% of changes into one (n = 115, median 6.2 s after the new scene began), and cleared after 99% of changes out of one (n = 140, median 4.3 s).
+
 ## Comment 1: contextual understanding, dynamic classification, research depth
 
 ### 1.1 Context beats fixed words and values

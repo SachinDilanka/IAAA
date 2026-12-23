@@ -127,6 +127,9 @@ class ("dog" over "animal") and the rules for the main text were refined after s
 (the first run named 49%). Some ESC-50 non-test categories were used as
 background in the training scenes. Numbers: `context_engine/results/openset.json`, `headline.json`.
 
+**10. The classification follows a changing scene.** Two held-out scenes with different labels were played back to back (400 pairs). The new
+situation was right after 92% of changes, and right both before and after in 85%. Weakest target: animals (69%). `context_engine/results/transition.json`.
+
 ## Data
 
 | Source | Use | Licence |
@@ -181,7 +184,7 @@ python -m context_engine.provenance && python -m context_engine.exp_events prep
 python -m context_engine.effort && python -m context_engine.features effort
 python -m context_engine.scenes train0 train1 train2 train3 val test pairs valpairs
 PY=python LOGS=logs bash context_engine/run_all.sh
-python -m context_engine.select select && python -m context_engine.openset && python -m context_engine.exp_headline && python -m context_engine.report
+python -m context_engine.select select && python -m context_engine.openset && python -m context_engine.exp_headline && python -m context_engine.exp_transition && python -m context_engine.report
 ```
 
 `external/` also needs `yamnet.h5` from Google's
