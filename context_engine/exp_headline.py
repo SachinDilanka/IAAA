@@ -6,7 +6,7 @@ import pandas as pd
 from .config import CACHE, MODELS, RESULTS
 from .data import Store
 from .openset import FAMILIES, PARENT_WEIGHT, PARENTS, TRUTH, Novelty, family_scores
-from .pipeline import Net, memory
+from .pipeline import Net, decide, memory
 
 SIT = {"dog": "animal", "siren": "medical fire", "crying_baby": "baby", "car_horn": "road_danger", "crackling_fire": "fire"}
 
@@ -28,13 +28,13 @@ def main():
             o = net(memory(emb[:k + 1]), memory(pros[:k + 1]))
             su = o[4] if su is None else .5 * su + .5 * o[4]; ss = o[8] if ss is None else .5 * ss + .5 * o[8]
             s = meta["situations"][int(ss.argmax())]; new = nov.step(f[k])
-            urgent = su[3] >= meta["critical_threshold"] or su[:3].argmax() == 2
+            level = decide(su, meta); urgent = level >= 2
             a = slice(max(0, k - 3), k + 1); m = f[a].max(0); m = m * w * (m * w >= cfg["show_threshold"])
             speaking = pros[a, 4].max() > .15 and sc[a][:, [0, 6, 9]].max() > .3
             n = None
             if not urgent:
                 if new.any(): n = ids[int((f[k] * new * w).argmax())]
-                elif s == "ambient" or (s == "conversation" and not speaking) or (s in DANGER and su[:3].argmax() == 0):
+                elif s == "ambient" or (s == "conversation" and not speaking) or (s in DANGER and level == 0):
                     n = ids[int(m.argmax())] if m.any() else "conversation" if speaking else "ambient"
             out.append((s, n, bool(urgent)))
         return out

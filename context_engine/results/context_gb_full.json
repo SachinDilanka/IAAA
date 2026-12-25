@@ -1,13 +1,13 @@
 {
  "model": "gb",
  "ablation": "full",
- "sit_acc": 0.8411111111111111,
- "sit_f1": 0.8481375679332163,
- "urg_f1": 0.7971054741984516,
- "critical_recall": 0.8604651162790697,
- "false_alarm": 0.11627906976744186,
- "pair_both": 0.4875,
- "pair_alarm": 0.7291666666666666,
+ "sit_acc": 0.8088888888888889,
+ "sit_f1": 0.7929568504440869,
+ "urg_f1": 0.6737220113558654,
+ "critical_recall": 0.7198275862068966,
+ "false_alarm": 0.06070826306913996,
+ "pair_both": 0.25,
+ "pair_alarm": 0.471875,
  "sd": {
   "sit_acc": 0.0,
   "sit_f1": 0.0,
@@ -18,11 +18,13 @@
   "pair_alarm": 0.0
  },
  "by_factor": {
-  "caregiver": 0.525,
+  "caregiver": 0.4125,
   "co_occurrence": 0.1875,
-  "delivery_human": 0.5125,
-  "delivery_word": 0.675,
-  "horn_pattern": 0.4125,
-  "siren_trend": 0.6125
+  "cough_context": 0.05,
+  "delivery_human": 0.0625,
+  "delivery_word": 0.5,
+  "horn_pattern": 0.3,
+  "joy_or_fear": 0.025,
+  "siren_trend": 0.4625
  }
 }

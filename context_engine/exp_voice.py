@@ -5,15 +5,18 @@ import sys
 import numpy as np
 from .config import CACHE, KEYWORDS, RESULTS, SEED
 
-CALM = ["soft", "normal", "neutral", "calm", "calm+", "sad", "calm_hard"]
-URGENT = ["loud", "shouting", "angry", "angry+", "fearful", "fearful+"]
+# Happy, surprised and high-pitched relaxed voices count as calm: lively is not the same as stressed.
+CALM = ["soft", "normal", "neutral", "calm", "calm+", "sad", "calm_hard", "happy", "happy+", "surprised", "surprised+", "bright"]
+URGENT = ["loud", "shouting", "angry", "angry+", "fearful", "fearful+", "anger", "fear"]
+SPEECH = KEYWORDS + ["speech_en", "speech_si", "speech_si_acted"]
+ACTED = ["ravdess", "crema", "sinemo"]
 
 
 def data():
     import pandas as pd
-    from .data import Store
-    st = Store(); st.t = pd.read_csv(CACHE / "table.csv", keep_default_na=False); t = st.t
-    ids = np.flatnonzero((t["style"].isin(CALM + URGENT)) & (t.label.isin(KEYWORDS + ["speech_en", "speech_si"])))
+    from .data import ALL, Store
+    st = Store(ALL); st.t = pd.read_csv(CACHE / "table.csv", keep_default_na=False); t = st.t
+    ids = np.flatnonzero((t["style"].isin(CALM + URGENT)) & (t.label.isin(SPEECH)))
     X = []
     for i in ids:
         p, e = st.steps(i, "pros"), st.steps(i)
@@ -48,7 +51,7 @@ def main():
     for k, (m, X) in M.items():
         q = cross_val_predict(m, X, y, groups=g, cv=cv, method="predict_proba", n_jobs=3)[:, 1]
         out[k] = dict(auc=roc_auc_score(y, q), f1=f1_score(y, q > .5, average="macro"),
-                      **{f"auc_{s}": roc_auc_score(y[src == s], q[src == s]) for s in ("local", "ravdess")})
+                      **{f"auc_{s}": roc_auc_score(y[src == s], q[src == s]) for s in ("local", *ACTED)})
         print(k, {a: round(b, 3) for a, b in out[k].items()}, flush=True)
     (RESULTS / "voice.json").write_text(json.dumps(out, indent=1))
 

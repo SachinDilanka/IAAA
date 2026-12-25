@@ -1,7 +1,7 @@
 name: deaf_sound_alert_app
 description: "Context-aware acoustic situation awareness for deaf users (offline-first)."
 publish_to: 'none'
-version: 2.0.0+2
+version: 2.2.0+4
 
 environment:
   sdk: '>=3.2.0 <4.0.0'

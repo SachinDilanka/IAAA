@@ -18,8 +18,8 @@ def load(name):
 
 
 def train_set():
-    L = [load(f"train{i}") for i in range(4)]
-    return {k: np.concatenate([x[k] for x in L]) for k in ("emb", "pros", "sit", "urg", "kind")}
+    Z = [np.load(CACHE / f"scenes_train{i}.npz") for i in range(8)]
+    return {k: np.concatenate([z[k] for z in Z]) for k in ("emb", "pros", "sit", "urg", "kind")}
 
 
 def ablate(d, a):

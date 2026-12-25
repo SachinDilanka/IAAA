@@ -33,6 +33,16 @@ def memory(x):
     return np.pad(x, ((SEQ - len(x), 0), (0, 0)))
 
 
+def decide(u, meta):
+    """The highest level the network is sure enough of ("at least this urgent"). Unsure about danger means a
+    light notice, not silence and not an emergency. All limits are tuned on development recordings."""
+    if u[3] >= meta["critical_threshold"]:
+        return 3
+    if u[2] + u[3] >= meta["warning_threshold"]:
+        return 2
+    return int(1 - u[0] >= meta["notice_threshold"])
+
+
 class Stream:
     def __init__(self):
         self.meta = json.loads((MODELS / "bundle.json").read_text())
@@ -49,7 +59,7 @@ class Stream:
             u, s = o[4], o[8]
             su = u if su is None else .5 * su + .5 * u
             ss = s if ss is None else .5 * ss + .5 * s
-            urg = 3 if su[3] >= self.meta["critical_threshold"] else int(su[:3].argmax())
+            urg = decide(su, self.meta)
             if sc[max(0, k - 1):k + 1, safe].max() >= self.meta["safety_score"]:
                 urg = max(urg, 1)                                 # safety floor: notice only
             out.append((int(ss.argmax()), urg, ss, su))

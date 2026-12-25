@@ -1,6 +1,8 @@
 {
- "all": 0.9751075268817204,
- "ravdess_unseen_actors": 0.9015624999999999,
- "sinhala_simulated_effort": 0.9804838709677419,
- "calm_sinhala_flagged_stressed": 0.017543859649122806
+ "all": 0.8666204816822202,
+ "ravdess_unseen_actors": 0.80029296875,
+ "english_actors_crema": 0.6961666666666667,
+ "sinhala_actor_unseen_sentences": 0.8667832167832168,
+ "sinhala_simulated_effort": 0.9103671320341163,
+ "calm_sinhala_flagged_stressed": 0.013157894736842105
 }

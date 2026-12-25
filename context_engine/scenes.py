@@ -4,13 +4,14 @@ Each ~10 s scene is drawn from a latent scenario and rendered from clips of ONE 
 scenes contain only unseen recordings/speakers. The label belongs to the scenario, never to a
 word or sound: e.g. "udaw" said calmly in a chat is *conversation*, the same word screamed twice
 is *distress*; a siren that stays faint behind a chat is information, one that approaches is an
-emergency. `pairs()` renders counterfactual twins differing in exactly one contextual factor.
+emergency. A cough, a laugh or an excited high voice at home is ordinary life. One strained cry is a
+warning; strain that goes on is an emergency. `pairs()` renders counterfactual twins differing in exactly one contextual factor.
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from .config import CACHE, HOP, KEYWORDS, SEQ, SR, WIN
-from .data import SINGLE, Store
+from .data import ALL, SINGLE, Store
 
 SITUATIONS = ["ambient", "conversation", "distress", "fire", "medical", "road_danger", "baby", "animal"]
 URGENCY = ["none", "notice", "warning", "critical"]
@@ -36,7 +37,7 @@ class Pool:
         self.happy = q(rv & t["style"].isin(["happy", "happy+", "surprised"]))
         self.upset = q(rv & t["style"].isin(["fearful+", "angry+", "fearful"]))
         self.neutral = q(rv & t["style"].isin(["neutral", "calm"]))
-        self.strong = q(rv & t["style"].isin(["fearful+", "angry+"]))
+        self.strong = q(rv & (t["style"] == "fearful+"))      # lasting anger is a warning, lasting fear an emergency
         for l in ("ambulance", "firetruck", "horn", "baby_cry", "dog_bark", "traffic", "road"):
             setattr(self, l, q(m & (t.label == l)))
         if not len(self.dog_bark):                          # only 4 dog recordings exist: test on ESC-50 dogs
@@ -47,6 +48,19 @@ class Pool:
         self.quiet, self.laugh, self.cough = esc(*CALM_ESC), esc("laughing"), esc("coughing")
         self.fire, self.alarm = esc("crackling_fire"), esc("clock_alarm")
         s = lambda *c: q(t.label.isin(c)) if train else np.array([], int)   # single-take words: train only
+        ac = m & (t.src.isin(["crema", "sinemo"]))
+        st = lambda *c: q(ac & t["style"].isin(c))
+        self.soft_act = st("neutral", "sad")                # expressive but ordinary speech
+        self.excited = np.r_[st("happy", "happy+", "surprise", "surprised"), q(rv & t["style"].isin(["happy", "happy+", "surprised", "surprised+"]))]
+        self.angry = np.r_[st("angry", "angry+", "anger"), q(rv & t["style"].isin(["angry", "angry+"]))]
+        self.fear = np.r_[st("fearful+", "fear"), q(rv & (t["style"] == "fearful+"))]
+        self.bright = q(m & (t.src == "bright") & t.label.str.startswith("speech"))
+        self.bright_kw = q(m & (t.src == "bright") & t.label.isin(KEYWORDS))
+        self.body = {k: q(m & (t.label == "body_" + k)) for k in ("cough", "sneeze", "throatclearing", "sigh", "sniff", "laughter")}
+        self.body["cough"] = np.r_[self.body["cough"], self.cough]
+        # same actor, same sentence, same strength: joy against fear
+        z = t[m & (t.src == "crema") & t["style"].isin(["happy+", "fearful+"])]
+        self.twins = [(int(g.index[g["style"] == "happy+"][0]), int(g.index[g["style"] == "fearful+"][0])) for _, g in z.groupby("group") if g["style"].nunique() == 2]
         self.pain, self.doctor = s("amarui", "ane", "budu_ammo"), s("doctor", "ikmanta", "meheta_enna")
 
 
@@ -56,8 +70,10 @@ def scenario(P, r, kind=None):
     u = r.uniform
     kinds = ["calm_word_alone", "ambient", "traffic_flow", "chat", "chat_word", "chat_hard", "lively", "chat_far_siren", "distress_word",
              "distress_voice", "distress_mixed", "fire_siren", "fire_shout", "medical", "pain_voice", "horn_danger",
-             "horn_shout", "horn_single", "baby_alone", "baby_attended", "dog", "dog_distress", "dog_chat"]
-    p = np.array([3, 2.2, 1.4, 1.6, 2, 2, 1.2, 1.2, 2.2, 1.3, 1, 1.5, 1.3, 1.6, .7, 1.4, 1, .8, 1.4, 1, 1.3, .8, .7])
+             "horn_shout", "horn_single", "baby_alone", "baby_attended", "dog", "dog_distress", "dog_chat",
+             "body_alone", "body_chat", "chat_excited", "chat_bright", "outburst", "bright_word", "strain_once", "quarrel", "body_distress", "chat_expressive"]
+    p = np.array([3, 2.2, 1.4, 1.6, 2, 2, 1.2, 1.2, 2.2, 2.6, 1, 1.5, 1.3, 1.6, .7, 1.4, 1, .8, 1.4, 1, 1.3, .8, .7,
+                  2, 1.6, 4.4, 2.2, 1.6, 2, 1.4, 1.2, .8, 2.4])
     k = kind or str(r.choice(kinds, p=p / p.sum()))
     it = []
     bg = c(P.quiet) if r.random() < .6 else c(P.traffic if r.random() < .5 else P.road)
@@ -65,7 +81,7 @@ def scenario(P, r, kind=None):
 
     def talk(n, lo=-6, hi=2, pool=None):
         t = u(0, 1.5)
-        pool = pool if pool is not None else (P.calm if r.random() < .8 else P.soft_en)
+        pool = pool if pool is not None else (P.calm if (v := r.random()) < .65 else P.soft_en if v < .8 else P.soft_act)
         for _ in range(n):
             it.append((c(pool), t, g := u(lo, hi), g))
             t += u(2.5, 5)
@@ -82,6 +98,12 @@ def scenario(P, r, kind=None):
             it.append((i, t, a + (b - a) * t / 10.6, a + (b - a) * (t + 3) / 10.6))
             t += 2.9
 
+    def body(n, lo=-6, hi=9, kind=None):              # coughs, sneezes, sighs, laughter: often close to the phone
+        w, t = kind or str(r.choice(list(P.body), p=[.34, .16, .14, .08, .08, .2])), u(0, 6)
+        for _ in range(n):
+            it.append((c(P.body[w]), t, g := u(lo, hi), g))
+            t += u(1.2, 4)
+
     sit, urg = "conversation", 0
     if k == "calm_word_alone":                   # same words, rhythm and level as a cry for help, calm voice
         w, t = str(r.choice(KEYWORDS)), u(0, 5)
@@ -96,9 +118,9 @@ def scenario(P, r, kind=None):
     elif k == "lively":                          # loud but happy
         talk(r.integers(1, 3), 0, 6, P.happy); it.append((c(P.laugh), u(1, 7), g := u(-6, 4), g)); talk(1, -4, 4)
     elif k == "chat_far_siren": talk(r.integers(2, 4)); a = u(-22, -15); siren(P.ambulance if r.random() < .5 else P.firetruck, a, a - u(0, 5)); urg = 1
-    elif k == "distress_word": sit, urg = "distress", 3; shout(["udaw", "beraganna", "anathurak", "karadarayak"], r.integers(1, 4))
-    elif k == "distress_voice": sit, urg = "distress", 3; talk(r.integers(1, 4), -3, 8, P.upset if r.random() < .5 else P.yell)
-    elif k == "distress_mixed": sit, urg = "distress", 3; talk(1, 0, 8, P.upset); shout(["udaw", "beraganna", "karadarayak"], r.integers(1, 3)); talk(1)
+    elif k == "distress_word": sit, urg = "distress", 3; shout(["udaw", "beraganna", "anathurak", "karadarayak"], r.integers(2, 5))
+    elif k == "distress_voice": sit, urg = "distress", 3; talk(r.integers(2, 5), -3, 8, P.fear if r.random() < .6 else P.yell)
+    elif k == "distress_mixed": sit, urg = "distress", 3; talk(1, 0, 8, P.fear); shout(["udaw", "beraganna", "karadarayak"], r.integers(1, 3)); talk(1)
     elif k == "fire_siren": sit, urg = "fire", 3; a = u(-14, -4); siren(P.firetruck, a, a + u(4, 12))
     elif k == "fire_shout":
         # Evidence of fire must be audible; a shouted word alone would only be "distress".
@@ -110,7 +132,7 @@ def scenario(P, r, kind=None):
         if len(P.pain):
             for _ in range(r.integers(1, 4)): it.append((c(P.pain), u(0, 7), g := u(-2, 6), g))
             if r.random() < .5: it.append((c(P.doctor), u(2, 7), g := u(-2, 6), g))
-        else: talk(2, 0, 6, P.upset)
+        else: talk(2, 0, 6, P.fear)
     elif k == "horn_danger":
         sit, urg = "road_danger", 3 if r.random() < .5 else 2; bg = c(P.traffic if r.random() < .5 else P.road); bgdb = u(-18, -6)
         t, g = u(0, 3), u(-6, 0); urg = 3
@@ -125,8 +147,24 @@ def scenario(P, r, kind=None):
     elif k == "dog": sit, urg = "animal", 1; [it.append((c(P.dog_bark), t, g, g)) for t, g in ((u(0, 2), u(-8, 4)), (u(4, 7), u(-8, 4)))]
     elif k == "dog_distress": sit, urg = "distress", 3; it.append((c(P.dog_bark), u(0, 3), g := u(-8, 2), g)); shout(["udaw", "beraganna"], r.integers(1, 3), 2, 9)
     elif k == "dog_chat": sit, urg = "animal", 1; it.append((c(P.dog_bark), u(0, 4), g := u(-3, 5), g)); talk(1, -10, -4)
+    elif k == "body_alone": sit = "ambient"; body(r.integers(1, 5))
+    elif k == "body_chat": talk(r.integers(1, 4)); body(r.integers(1, 4))
+    elif k == "chat_excited": talk(r.integers(1, 5), -4, 9, P.excited)
+    elif k == "chat_expressive": talk(r.integers(1, 5), -5, 8, P.soft_act)
+    elif k == "chat_bright": talk(r.integers(1, 5), -4, 9, P.bright)
+    elif k == "outburst": talk(r.integers(1, 4)); it.append((c(P.angry if r.random() < .6 else P.excited), u(0, 7), g := u(0, 9), g))
+    elif k == "bright_word":                          # an emergency word in a high but relaxed voice
+        t = u(0, 5)
+        for _ in range(r.integers(1, 4)): it.append((c(P.bright_kw), t, g := u(-3, 8), g)); t += u(1.2, 2.6)
+    elif k == "strain_once":
+        sit, urg = "distress", 2; w = str(r.choice(["udaw", "beraganna", "anathurak", "karadarayak"]))
+        it.append((c(P.fear if r.random() < .6 else P.loud_kw[w]), u(1, 7), g := u(0, 9), g))
+    elif k == "quarrel": sit, urg = "distress", 2; talk(r.integers(3, 5), 0, 9, P.angry)
+    elif k == "body_distress": sit, urg = "distress", 3; body(r.integers(1, 3)); talk(r.integers(2, 4), -2, 8, P.fear)
+    # Coughs and laughs happen in every kind of scene too, so hearing one proves nothing.
+    if not k.startswith("body") and r.random() < .12: body(1, -10, 4)
     # Calm bystanders appear in every kind of scene, so "someone is talking" proves nothing.
-    if k in ("distress_word", "distress_voice", "fire_siren", "fire_shout", "medical", "horn_danger", "horn_shout", "dog", "dog_distress") and r.random() < .4:
+    if k in ("distress_word", "distress_voice", "fire_siren", "fire_shout", "medical", "horn_danger", "horn_shout", "dog", "dog_distress", "strain_once", "body_distress") and r.random() < .4:
         talk(r.integers(1, 3), -6, 1)
     return dict(items=it, bg=bg, bg_db=bgdb, sit=SITUATIONS.index(sit), urg=urg, kind=k, gain=u(-14, 4))
 
@@ -142,6 +180,11 @@ def pairs(P, r):
             mk([(c(P.loud_kw[w]), 3, 2, 2), (c(P.loud_kw[w]), 7, 2, 2)], "distress", 3, "shouted_word"))]   # same level!
     x, y = c(P.neutral), c(P.strong)             # real human delivery, unseen actors
     out.append(("delivery_human", mk([(x, 1, 2, 2), (x, 6, 2, 2)], "conversation", 0, "calm_voice"), mk([(y, 1, 2, 2), (y, 6, 2, 2)], "distress", 3, "stressed_voice")))
+    j, f = P.twins[r.integers(len(P.twins))]     # same person, same sentence, same level: joy or fear
+    out.append(("joy_or_fear", mk([(j, 1, 3, 3), (j, 5.5, 3, 3)], "conversation", 0, "excited_voice"), mk([(f, 1, 3, 3), (f, 5.5, 3, 3)], "distress", 3, "frightened_voice")))
+    h = c(P.body["cough"])                       # the same cough, in a chat or beside a frightened voice
+    out.append(("cough_context", mk([(h, 3.5, 5, 5), (c(P.calm), .3, 0, 0), (c(P.calm), 6, 0, 0)], "conversation", 0, "cough_in_chat"),
+                mk([(h, 3.5, 5, 5), (f, .3, 3, 3), (f, 6, 3, 3)], "distress", 3, "cough_in_distress")))
     s = c(P.ambulance)
     sir = lambda a, b: [(s, t, a + (b - a) * t / 10, a + (b - a) * (t + 2.9) / 10) for t in (0, 2.9, 5.8, 8.7)]
     out.append(("siren_trend", mk(talk + sir(-17, -21), "conversation", 1, "passing"), mk(talk + sir(-12, 5), "medical", 3, "approaching")))
@@ -189,7 +232,7 @@ def _work(a):
     global _S
     if _S is None:
         import pandas as pd
-        _S = Store(["local", "slr52", "ravdess", "esc50", "effort"], features=False)
+        _S = Store(ALL, features=False)
         _S.t = pd.read_csv(CACHE / "table.csv", keep_default_na=False)
     specs, seed = a
     out = []
@@ -201,7 +244,7 @@ def _work(a):
 
 def make(specs, path, seed):
     ch = [(specs[i:i + 32], seed * 100000 + i) for i in range(0, len(specs), 32)]
-    with ProcessPoolExecutor(6) as ex:
+    with ProcessPoolExecutor(4) as ex:
         R = [y for x in ex.map(_work, ch) for y in x]
     np.savez(path, emb=np.stack([x[0] for x in R]), pros=np.stack([x[1] for x in R]),
              sit=[s["sit"] for s in specs], urg=[s["urg"] for s in specs], kind=[s["kind"] for s in specs])

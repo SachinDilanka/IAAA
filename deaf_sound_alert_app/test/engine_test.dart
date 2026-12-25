@@ -20,22 +20,28 @@ class FakeModels implements SoundModels {
   @override
   List<String> get audioSet => List.generate(521, (i) => 'class$i');
   @override
-  double get criticalThreshold => .5;
+  double criticalThreshold = .5;
+  @override
+  double get warningThreshold => .5;
+  @override
+  double get noticeThreshold => .5;
   double horn = 0;
   double door = 0;
+  double cough = 0;
   int shape = 0;
   int situation = 1;
   @override
   final openSet = OpenSetConfig(
-      families: const [SoundFamily('horn', 'Vehicle horn', 'x', [302]), SoundFamily('door', 'Someone at the door', 'y', [353])],
+      families: const [SoundFamily('horn', 'Vehicle horn', 'x', [302]), SoundFamily('door', 'Someone at the door', 'y', [353]), SoundFamily('cough', 'Coughing or sneezing', 'z', [42])],
       other: const [400, 401],
-      weights: const [1, 1, 1],
+      weights: const [1, 1, 1, 1],
       mean: List.filled(embeddingSize, 0),
       newThreshold: .8,
       showThreshold: .3,
       taughtThreshold: .66,
       margin: .6,
-      alpha: 1 / 60);
+      alpha: 1 / 60,
+      everyday: const {'cough'});
   @override
   List<int> get safety => [302];
   @override
@@ -46,7 +52,8 @@ class FakeModels implements SoundModels {
     final s = Float32List(521)
       ..[0] = .9
       ..[302] = horn
-      ..[353] = door;
+      ..[353] = door
+      ..[42] = cough;
     final p = Float32List(prosodySize)
       ..[0] = 1
       ..[4] = .5
@@ -110,9 +117,13 @@ void main() {
   });
 
   test('critical uses its validated threshold', () {
-    expect(SituationEngine.decide([.5, .05, .05, .4], .35), Urgency.critical);
-    expect(SituationEngine.decide([.5, .05, .05, .4], .45), Urgency.none);
-    expect(SituationEngine.decide([.1, .2, .6, .1], .45), Urgency.warning);
+    final m = FakeModels()..criticalThreshold = .35;
+    expect(SituationEngine.decide([.55, .03, .02, .4], m), Urgency.critical);
+    m.criticalThreshold = .45;
+    expect(SituationEngine.decide([.55, .03, .02, .4], m), Urgency.none);
+    expect(SituationEngine.decide([.1, .2, .6, .1], m), Urgency.warning);
+    // Unsure between danger and nothing: a light notice, never silence.
+    expect(SituationEngine.decide([.4, .15, .25, .2], m), Urgency.notice);
   });
 
   group('alert gate', () {
@@ -163,6 +174,29 @@ void main() {
     expect([r.last.title, r.last.urgency], ['Someone at the door', Urgency.notice]);
     final later = e.addPcm16(seconds(60)).last;
     expect([later.newSound, later.urgency], [null, Urgency.none]);
+  });
+
+  test('only an emergency says that someone needs help', () {
+    expect(reading(Urgency.critical).title, Situation.distress.title);
+    expect(reading(Urgency.warning).title, 'A raised voice nearby');
+    expect(reading(Urgency.notice).title, 'A raised voice nearby');
+  });
+
+  test('a sudden cough is named on screen but never buzzes', () {
+    final m = FakeModels()..situation = 0;
+    final e = SituationEngine(m)..addPcm16(seconds(10));
+    m
+      ..cough = .95
+      ..door = .9; // half-heard as something else
+    final r = e.addPcm16(seconds(2));
+    expect({for (final x in r) x.urgency}, {Urgency.none});
+    expect([r.last.title, r.last.newSound], ['Coughing or sneezing', null]);
+    m
+      ..cough = 0
+      ..door = 0;
+    e.addPcm16(seconds(60));
+    m.door = .95;
+    expect(e.addPcm16(seconds(1)).last.newSound?.id, 'door'); // a real new sound still buzzes
   });
 
   test('new sounds stay silent when switched off, and never become an emergency', () {

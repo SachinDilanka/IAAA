@@ -1,56 +1,56 @@
 {
  "n": 400,
- "situation_right_before_change": 0.93,
- "situation_right_after_change": 0.9175,
- "both_right": 0.8525,
- "urgency_right_after_change": 0.93,
+ "situation_right_before_change": 0.88,
+ "situation_right_after_change": 0.8975,
+ "both_right": 0.7975,
+ "urgency_right_after_change": 0.8275,
  "became_emergency": {
-  "n": 115,
-  "detected": 0.9130434782608695,
-  "median_seconds": 6.24
+  "n": 91,
+  "detected": 0.8571428571428571,
+  "median_seconds": 5.76
  },
  "emergency_ended": {
-  "n": 140,
-  "cleared_by_end": 0.9857142857142858,
-  "median_seconds": 4.32
+  "n": 104,
+  "cleared_by_end": 0.9807692307692307,
+  "median_seconds": 3.84
  },
  "calm_first_scene": {
-  "n": 183,
-  "false_alert_first_5s": 0.04371584699453552,
-  "false_alert_5_to_10s": 0.03278688524590164
+  "n": 229,
+  "false_alert_first_5s": 0.026200873362445413,
+  "false_alert_5_to_10s": 0.021834061135371178
  },
  "per_target": {
   "ambient": {
-   "n": 41,
-   "right": 0.975609756097561
+   "n": 66,
+   "right": 0.9393939393939394
   },
   "conversation": {
-   "n": 119,
-   "right": 0.9327731092436975
+   "n": 149,
+   "right": 0.9463087248322147
   },
   "distress": {
-   "n": 68,
-   "right": 0.9411764705882353
+   "n": 82,
+   "right": 0.8414634146341463
   },
   "fire": {
-   "n": 46,
-   "right": 0.8913043478260869
+   "n": 23,
+   "right": 1.0
   },
   "medical": {
-   "n": 33,
-   "right": 0.9090909090909091
+   "n": 13,
+   "right": 0.8461538461538461
   },
   "road_danger": {
-   "n": 29,
-   "right": 0.8620689655172413
+   "n": 18,
+   "right": 0.9444444444444444
   },
   "baby": {
-   "n": 38,
+   "n": 24,
    "right": 1.0
   },
   "animal": {
-   "n": 26,
-   "right": 0.6923076923076923
+   "n": 25,
+   "right": 0.48
   }
  }
 }

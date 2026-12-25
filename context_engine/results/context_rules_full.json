@@ -1,13 +1,13 @@
 {
  "model": "rules",
  "ablation": "full",
- "sit_acc": 0.43777777777777777,
- "sit_f1": 0.4675685265443903,
- "urg_f1": 0.3279990920440359,
- "critical_recall": 0.6227390180878553,
- "false_alarm": 0.3276955602536998,
- "pair_both": 0.010416666666666666,
- "pair_alarm": 0.33958333333333335,
+ "sit_acc": 0.39111111111111113,
+ "sit_f1": 0.3946595842083152,
+ "urg_f1": 0.3060652950119047,
+ "critical_recall": 0.6077586206896551,
+ "false_alarm": 0.3254637436762226,
+ "pair_both": 0.0390625,
+ "pair_alarm": 0.334375,
  "sd": {
   "sit_acc": 0.0,
   "sit_f1": 0.0,
@@ -20,9 +20,11 @@
  "by_factor": {
   "caregiver": 0.0,
   "co_occurrence": 0.0,
-  "delivery_human": 0.025,
-  "delivery_word": 0.0375,
+  "cough_context": 0.1375,
+  "delivery_human": 0.075,
+  "delivery_word": 0.025,
   "horn_pattern": 0.0,
+  "joy_or_fear": 0.075,
   "siren_trend": 0.0
  }
 }

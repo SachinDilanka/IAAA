@@ -1,5 +1,5 @@
 {
- "voice_holdout_auc": 0.9751075268817204,
+ "voice_holdout_auc": 0.8666204816822202,
  "situations": [
   "ambient",
   "conversation",
@@ -16,8 +16,8 @@
   "warning",
   "critical"
  ],
- "context_model": "tcn",
- "critical_threshold": 0.66,
+ "context_model": "gru",
+ "critical_threshold": 0.46,
  "audioset": [
   "Speech",
   "Child speech, kid speaking",
@@ -581,5 +581,7 @@
   "other"
  ],
  "event_model": "cnn",
- "event_external_acc": 0.23214285714285715
+ "event_external_acc": 0.23214285714285715,
+ "warning_threshold": 0.86,
+ "notice_threshold": 0.74
 }

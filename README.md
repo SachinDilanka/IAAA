@@ -11,7 +11,7 @@ sound was heard), and alerts a deaf user with priority-based vibration, light, s
 list of words and a fixed priority per sound?*
 
 The same word or siren can mean different things. "උදව්" in a calm chat is conversation; the same word in a strained
-voice is a call for help. A siren that stays faint is information; one that approaches is an emergency.
+voice is a call for help. A cough, a laugh or an excited high voice at home is ordinary life; a frightened voice that goes on is not. A siren that stays faint is information; one that approaches is an emergency.
 
 ## How it works
 
@@ -26,7 +26,7 @@ Perception (one TFLite graph)
    ▼
 Context memory: last 20 steps (about 10 s)
    ▼
-Context network ──► situation (8)  +  urgency: none / notice / warning / emergency
+Context network (GRU) ──► situation (8)  +  urgency: none / notice / warning / emergency
    ▼
 Alert gate (two readings in a row, repeat limits, escalation) ──► vibration, light, screen, watch
 ```
@@ -37,7 +37,7 @@ a clearly heard horn, siren, alarm or scream always gives at least a *notice*. I
 
 **Situations outside the eight** go to an open-set layer (`context_engine/openset.py`, `lib/engine/open_set.dart`):
 
-- *Naming:* 521 AudioSet sounds, grouped into 31 plain names in English and Sinhala ("Someone at the door"). Anything else keeps its AudioSet name.
+- *Naming:* 521 AudioSet sounds, grouped into 32 plain names in English and Sinhala ("Someone at the door"). Anything else keeps its AudioSet name.
 - *Newness:* each sound has a running background of about 30 s. A sound that is clearly heard and was not there before gives a
   notice; a constant fan or television fades out. No list says which sounds matter.
 - *Teaching:* the user names a sound just heard and chooses its priority. It is recognised later by embedding similarity, without retraining.
@@ -63,18 +63,40 @@ Ordinary conversation is green, emergencies are red, and each also has an icon a
 
 ## Main findings
 
-**1. Context beats fixed rules.** On 900 test scenes and 400 counterfactual pairs (mean of three seeds):
+**1. Ordinary life is not an emergency (version 2.2).** In home use, version 2.1 raised an SOS for a cough or a high-pitched voice. Measured on
+speakers it had never heard, it did so for 35% of coughs and 90% of happy Sinhala sentences, and caught only 27% of continuing frightened Sinhala: it
+followed pitch, not fear. The cause was the training data: no scene contained a cough as an event, lively voices were rare, and stressed Sinhala
+was made by raising pitch. Retrained with real coughs, laughter, happy and frightened speech, and with relaxed high-pitched twins:
 
-| | Fixed word/sound table (previous logic) | TCN context network (shipped) |
+| Held-out recordings, raised an emergency | Version 2.1 | Version 2.2 |
 |---|---|---|
-| Situation macro-F1 | 0.468 | **0.916** |
-| Emergency recall | 0.623 | **0.942** |
-| Calm scenes wrongly called an emergency | 32.8% | **5.2%** |
-| Pairs with both twins judged correctly | 1.0% | **78.5%** |
+| Cough / sneeze / laughter | 35% / 23% / 16% | **0% / 0% / 0%** |
+| Happy Sinhala (actor) | 90% | **0%** |
+| Relaxed Sinhala, pitch raised | 88% | **8%** |
+| Very happy or surprised English | 77% | **2%** (36% a warning) |
+| Frightened Sinhala that continues (actor) | 27% | **91%** |
+| Strained Sinhala emergency word, repeated (simulated) | 90% | 82% |
+| Frightened English that continues | 82% | 25% (86% a warning or more) |
+| ESC-50 sirens | 64% | **86%** |
 
-**2. Why a TCN.** It had the best mean validation score (0.868) of the five neural context models. The margin over a GRU
-(0.863) and simple averaging (0.862) is small. The clear gain is from using context at all, not from this one architecture.
-It is weakest when meaning depends on which sounds occur together (55% of pairs) or on horn rhythm (69%).
+The cost: a single strained cry now usually gives a notice or a warning (70% any alert, 17% emergency; before, 88% emergency). An emergency needs the
+distress to continue. Strong English fear is mostly graded as a warning. Full table: Results E.
+
+![](context_engine/results/fig_home.png)
+
+**2. Context beats fixed rules, and why a GRU.** 900 test scenes and 640 counterfactual pairs, mean of three seeds. These scenes are harder than those of
+version 2.1 (coughs, lively voices, quarrels, single cries), so scores are not comparable with earlier ones:
+
+| | Fixed word/sound table (previous logic) | GRU context network (shipped) |
+|---|---|---|
+| Situation macro-F1 | 0.395 | **0.905** |
+| Emergency recall | 0.608 | **0.891** |
+| Calm scenes wrongly called an emergency | 32.5% | **1.8%** |
+| Pairs with both twins judged correctly | 3.9% | **53.3%** |
+
+Version 2.1 used a TCN. On the new validation scenes the GRU scored best (0.761), just ahead of simple averaging (0.760), the Transformer (0.749) and the TCN (0.735).
+On test scenes the GRU and TCN are statistically level (p = 0.20); the GRU has the fewest false emergencies. It is significantly better than averaging and single windows (p < 0.001).
+Hardest pair: the same actor saying the same sentence with joy or with fear (19%); the exact urgency level of two short frightened sentences is often one step too low (5%).
 
 **3. The earlier 95.2% accuracy came from data leakage.** Copies of the same recordings were on both sides of the split.
 Repeating that recipe gives 0.990 accuracy; the same model reaches 0.552 on recordings it has not heard.
@@ -88,26 +110,23 @@ names only 69% of the words. Words matter most here because general sounds alrea
 **5. Balanced scenes prevent a shortcut.** The first simulator taught the network that a word heard alone means distress:
 94% of calm words became emergencies. After balancing word, siren and noise use across situations this fell to 3.8%.
 
-**6. Real, unmixed recordings through the shipped files.** Calm Sinhala sentences containing an emergency word raised an
-emergency in 3% of clips (n = 90). Strong English fear or anger raised one in 94% (n = 16). Dataset clips labelled loud
-or shouting raised none (n = 87), see Limits. The safety floor described above was added after seeing weak horn results on ESC-50,
-so the ESC-50 "any alert" figures are not an independent test of it.
+**6. Real, unmixed recordings through the shipped files.** Calm Sinhala sentences, with or without an emergency word, raised no
+emergency (0 of 180). Dataset clips labelled loud or shouting raised none (n = 87), see Limits. Every ESC-50 siren and horn gave at least a notice (n = 14 each),
+partly because of the safety floor, which was added after seeing weak horn results on ESC-50.
 
-**7. The hand-made prosody features add little.** Without the 15 pitch, level and rhythm features the TCN scores about the same
-(urgency F1 0.908 against 0.914; pairs 0.810 against 0.785; emergency recall 0.913 against 0.942). The YAMNet embedding already
-carries most of how a voice sounds. They remain because the voice-stress explanation on screen uses them. The context model's
-advantage over a GRU is not statistically significant on urgency (p = 0.84); over single windows (p < 0.001) and the fixed table (p < 0.001) it is.
+**7. The hand-made prosody features add a little.** Without the 15 pitch, level and rhythm features the GRU has a similar situation F1 (0.900 against 0.905)
+but catches fewer emergencies (0.815 against 0.891). The YAMNet embedding carries most of how a voice sounds.
 
-**8. About 10 seconds of memory matters.** TCNs retrained with less history (two seeds):
+**8. About 10 seconds of memory matters.** GRUs retrained with less history (two seeds):
 
 | Memory | Situation F1 | Emergency recall | Pairs with both twins right |
 |---|---|---|---|
-| Latest reading only (about 1 s) | 0.523 | 0.399 | 9.2% |
-| 5 readings (about 3 s) | 0.680 | 0.550 | 45.5% |
-| 20 readings (about 10 s, shipped) | 0.916 | 0.942 | 78.5% |
+| Latest reading only (about 1 s) | 0.504 | 0.377 | 7.1% |
+| 5 readings (about 3 s) | 0.682 | 0.560 | 29.1% |
+| 20 readings (about 10 s, shipped) | 0.905 | 0.891 | 53.3% |
 
 Part of this gap is simply that a sound heard earlier is no longer in view, not only that its order is lost: a network that scores
-each window alone but still sees all 10 s reaches 0.889 and 64.2%. Removing the YAMNet embedding instead lowers the result to 0.777 and 51.2%.
+each window alone but still sees all 10 s reaches 0.872 and 47.0%. Removing the YAMNet embedding instead lowers the result to 0.742 and 32.8%.
 
 **9. Sounds outside the training classes.** Thresholds set on 168 ESC-50 clips, tested on 168 others and 520 calm Sinhala sentences:
 
@@ -115,12 +134,13 @@ each window alone but still sees all 10 s reaches 0.889 and 64.2%. Removing the 
 |---|---|
 | Correct name, all 24 categories | 73% |
 | Correct name, 20 categories never used as a trained situation | 70% |
-| New sound strong enough to give a notice | 71% |
-| Calm sentences that gave a false notice | 0.6% |
+| New sound strong enough to give a notice (never for coughs, breathing or laughter) | 73% |
+| Coughs, sneezes, sighs, laughter that gave a false notice (n = 172) | 3.5% |
+| Calm sentences that gave a false notice | 1.2% |
 | Taught sound found again after 1 / 3 / 5 examples | 51% / 77% / 86% |
 | Other sounds mistaken for a taught one | at most 1.0% |
-| Main text on screen right most of the time: context network alone / with this layer | 12% / 58% |
-| Calm sentences shown as conversation, before / after | 89% / 97% (n = 150) |
+| Main text on screen right most of the time: context network alone / with this layer | 14% / 57% |
+| Calm sentences shown as conversation, before / after | 100% / 99% (n = 150) |
 
 Washing machines (0 of 7), crackling fire and wind (1 of 7 each) and footsteps (2 of 7) are named poorly. The rule that a specific name wins over a parent
 class ("dog" over "animal") and the rules for the main text were refined after seeing these results, so the figures are slightly optimistic
@@ -128,7 +148,7 @@ class ("dog" over "animal") and the rules for the main text were refined after s
 background in the training scenes. Numbers: `context_engine/results/openset.json`, `headline.json`.
 
 **10. The classification follows a changing scene.** Two held-out scenes with different labels were played back to back (400 pairs). The new
-situation was right after 92% of changes, and right both before and after in 85%. Weakest target: animals (69%). `context_engine/results/transition.json`.
+situation was right after 90% of changes, and right both before and after in 80%. Weakest target: animals (12 of 25). `context_engine/results/transition.json`.
 
 ## Data
 
@@ -138,13 +158,20 @@ situation was right after 92% of changes, and right both before and after in 85%
 | [OpenSLR-52 Sinhala ASR](https://www.openslr.org/52/), 1,040 utterances; half contain emergency words in calm sentences | calm speech, hard negatives | CC BY-SA 4.0 |
 | [RAVDESS](https://zenodo.org/records/1188976), 624 clips, 24 actors | real calm and stressed voices | CC BY-NC-SA 4.0 |
 | [ESC-50](https://github.com/karolpiczak/ESC-50), 336 clips | other sounds; sirens, horns, babies, dogs kept for testing only | CC BY-NC 3.0 |
+| [Sinhala emotional speech](https://huggingface.co/datasets/jithara/sinhala-emotional-tts-dataset), 499 clips, one actor | real happy, sad, angry, frightened Sinhala | CC BY 4.0 |
+| [VocalSound](https://github.com/YuanGongND/vocalsound), 943 clips, 160 speakers | coughs, sneezes, throat clearing, sighs, sniffs, laughter | CC BY-SA 4.0 |
+| [CREMA-D](https://github.com/CheyneyComputerScience/CREMA-D), 1,000 clips, 91 actors | happy, neutral, angry, frightened English | ODbL |
 
 RAVDESS and ESC-50 are for non-commercial use. Audio is not stored in this repository.
 
 ## Limits
 
 - **Scenes are simulated** by mixing real recordings. Situation labels come from the scenario design, not from human listeners.
-- **Stressed Sinhala is simulated.** The dataset's "shouting" clips are close to amplified normal speech: with level removed,
+- **Real emotional Sinhala comes from one actor.** Test sentences were never used in training, but the voice was, so the 0% and 91% above
+  may be optimistic for other speakers. Acted fear is not real fear.
+- **A single short cry may give only a light notice, or nothing** (30% of simulated ones). This is the price of not reacting to every high voice.
+- Excited or surprised voices still give a notice or warning in about half of clips.
+- **Most stressed Sinhala words are simulated.** The dataset's "shouting" clips are close to amplified normal speech: with level removed,
   pitch does not separate them (AUC about 0.5). Pitch and spectral changes were measured on real actors and applied to Sinhala clips.
 - Dog barks come from 4 original recordings and fire crackle from 14 clips.
 - Run on an emulator only so far. Microphone, vibration and the watch still need a test on a real phone.
@@ -182,9 +209,14 @@ python -m context_engine.export perception
 python -m context_engine.features local slr52 ravdess esc50
 python -m context_engine.provenance && python -m context_engine.exp_events prep
 python -m context_engine.effort && python -m context_engine.features effort
-python -m context_engine.scenes train0 train1 train2 train3 val test pairs valpairs
+for s in sinemo vocal crema; do python -m context_engine.fetch_human $s; done
+python -m context_engine.human bright && python -m context_engine.human corpus && python -m context_engine.human table
+python -m context_engine.features sinemo vocal crema bright
+python -m context_engine.scenes train0 train1 train2 train3 train4 train5 train6 train7 val test pairs valpairs
 PY=python LOGS=logs bash context_engine/run_all.sh
-python -m context_engine.select select && python -m context_engine.openset && python -m context_engine.exp_headline && python -m context_engine.exp_transition && python -m context_engine.report
+python -m context_engine.select select && python -m context_engine.export context gru 1 gru tcn   # kind and seed that select prints
+python -m context_engine.exp_home dev 1 && python -m context_engine.exp_home tune && python -m context_engine.exp_home after && python -m context_engine.exp_real
+python -m context_engine.export voice && python -m context_engine.openset && python -m context_engine.exp_headline && python -m context_engine.exp_transition && python -m context_engine.report
 ```
 
 `external/` also needs `yamnet.h5` from Google's

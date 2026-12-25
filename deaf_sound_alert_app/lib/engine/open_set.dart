@@ -23,6 +23,8 @@ class OpenSetConfig {
     required this.taughtThreshold,
     required this.margin,
     required this.alpha,
+    this.everyday = const {},
+    this.everydayNear = .1,
   });
 
   factory OpenSetConfig.fromJson(Map<String, dynamic> j) {
@@ -41,6 +43,8 @@ class OpenSetConfig {
       taughtThreshold: d('taught_threshold'),
       margin: d('novelty_margin'),
       alpha: d('alpha'),
+      everyday: {...(j['everyday'] as List? ?? const []).cast<String>()},
+      everydayNear: (j['everyday_near'] as num? ?? .1).toDouble(),
     );
   }
 
@@ -48,6 +52,12 @@ class OpenSetConfig {
   final List<int> other;
   final List<double> weights, mean;
   final double newThreshold, showThreshold, taughtThreshold, margin, alpha;
+
+  /// Coughs, breathing and laughter: shown on screen, but never a "new sound" buzz.
+  final Set<String> everyday;
+
+  /// Score from which such a sound counts as just heard.
+  final double everydayNear;
 }
 
 /// A sound the user named. Several examples may share one name.
@@ -120,12 +130,16 @@ class OpenSet {
 
   /// The strongest sound that is clearly heard now and was not part of the last ~30 s.
   /// No list says which sounds matter: constant ones (fan, traffic, TV) fade into the background.
-  NamedSound? newSound(Percept now) {
+  NamedSound? newSound(List<Percept> last) {
+    final now = last.last;
+    // A cough is often half-heard as an animal or an engine: do not call that a new sound.
+    final body = last.any((p) => config.families
+        .any((f) => config.everyday.contains(f.id) && _max(p.scores, f.classes) >= config.everydayNear));
     NamedSound? best;
     var top = 0.0;
     for (var f = 0; f <= _n; f++) {
       final s = _max(now.scores, _classes(f));
-      final isNew = s >= config.newThreshold && s - _background[f] >= config.newThreshold * config.margin;
+      final isNew = !body && s >= config.newThreshold && s - _background[f] >= config.newThreshold * config.margin;
       if (isNew && s * config.weights[f] > top) {
         top = s * config.weights[f];
         best = _named(f, s, [now]);

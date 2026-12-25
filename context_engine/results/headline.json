@@ -1,11 +1,11 @@
 {
- "context_only": 0.11904761904761904,
- "with_open_set": 0.5833333333333334,
- "wrongly_conversation_before": 0.13095238095238096,
- "wrongly_conversation_after": 0.03571428571428571,
+ "context_only": 0.13690476190476192,
+ "with_open_set": 0.5714285714285714,
+ "wrongly_conversation_before": 0.5119047619047619,
+ "wrongly_conversation_after": 0.041666666666666664,
  "urgent": 0.16666666666666666,
  "n": 168,
- "calm_sentence_still_conversation": 0.9733333333333334,
- "calm_sentence_context_only": 0.8866666666666667,
+ "calm_sentence_still_conversation": 0.9866666666666667,
+ "calm_sentence_context_only": 1.0,
  "n_calm": 150
 }

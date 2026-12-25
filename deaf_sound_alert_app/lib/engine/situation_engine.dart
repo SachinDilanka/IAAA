@@ -91,9 +91,9 @@ class SituationEngine {
     // Light smoothing: rises quickly (safety), decays slowly.
     _urgency = _smooth(_urgency, u);
     _situation = _smooth(_situation, s);
-    var urgency = decide(_urgency!, models.criticalThreshold);
+    var urgency = decide(_urgency!, models);
     final taught = openSet.match(last);
-    final novel = openSet.newSound(known.last);
+    final novel = openSet.newSound(last);
     // Safety floor: a clearly heard horn, siren or alarm is never silent. Notice only;
     // otherwise emergencies come from the context model, or from a sound the user marked as one.
     var floor = _alarmHeard(known) || (noticeNewSounds && novel != null) ? Urgency.notice : Urgency.none;
@@ -131,10 +131,12 @@ class SituationEngine {
   static List<double> _smooth(List<double>? old, List<double> x) =>
       old == null ? List.of(x) : [for (var i = 0; i < x.length; i++) .5 * old[i] + .5 * x[i]];
 
-  /// Emergency uses its own validated threshold; otherwise the most probable level wins.
-  static Urgency decide(List<double> p, double criticalThreshold) {
-    if (p[3] >= criticalThreshold) return Urgency.critical;
-    return Urgency.values[_argmax(p.sublist(0, 3))];
+  /// The highest level the network is sure enough of. Unsure about danger means a light notice, not
+  /// silence and not an emergency. Limits are tuned on recordings of everyday life. Mirrors `pipeline.decide`.
+  static Urgency decide(List<double> p, SoundModels m) {
+    if (p[3] >= m.criticalThreshold) return Urgency.critical;
+    if (p[2] + p[3] >= m.warningThreshold) return Urgency.warning;
+    return 1 - p[0] >= m.noticeThreshold ? Urgency.notice : Urgency.none;
   }
 
   static int _argmax(List<double> x) {

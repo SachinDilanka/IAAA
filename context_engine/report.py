@@ -77,13 +77,13 @@ def main():
               f"| Previous recipe: augment and duplicate, then split at random | {f(a['acc'])} | {f(a['macro_f1'])} |", f"| Same model, unseen recordings | {f(b['acc'])} | {f(b['macro_f1'])} |", ""]
     if (RESULTS / "voice.json").exists():
         v = json.loads((RESULTS / "voice.json").read_text())
-        L += ["## B. Vocal urgency (level excluded)", "", f"{v['n']} clips, {v['urgent']} urgent.", "", "| Model | AUC | Macro-F1 | AUC Sinhala words | AUC English acted speech |", "|---|---|---|---|---|"]
-        L += [f"| {k} | {f(r['auc'])} | {f(r['f1'])} | {f(r['auc_local'])} | {f(r['auc_ravdess'])} |" for k, r in sorted(((k, r) for k, r in v.items() if isinstance(r, dict)), key=lambda x: -x[1]["auc"])] + [""]
+        L += ["## B. Vocal urgency (level excluded)", "", f"{v['n']} clips, {v['urgent']} urgent.", "", "| Model | AUC | Macro-F1 | AUC Sinhala words | AUC RAVDESS | AUC CREMA-D | AUC Sinhala actor |", "|---|---|---|---|---|---|---|"]
+        L += [f"| {k} | {f(r['auc'])} | {f(r['f1'])} | {f(r['auc_local'])} | {f(r['auc_ravdess'])} | {f(r['auc_crema'])} | {f(r['auc_sinemo'])} |" for k, r in sorted(((k, r) for k, r in v.items() if isinstance(r, dict)), key=lambda x: -x[1]["auc"])] + [""]
     cx = load("context_*.json")
     full = sorted([r for r in cx if r["ablation"] == "full"], key=lambda r: -(r["sit_f1"] + r["urg_f1"]))
     H = ["| Model | Situation F1 | Urgency F1 | Emergency recall | False emergencies | Counterfactual pairs, both right |", "|---|---|---|---|---|---|"]
     row = lambda n, r: f"| {n} | {f(r['sit_f1'])} ± {f(r['sd']['sit_f1'])} | {f(r['urg_f1'])} ± {f(r['sd']['urg_f1'])} | {f(r['critical_recall'])} | {f(r['false_alarm'])} | {f(r['pair_both'])} |"
-    L += ["## C. Situation understanding (900 test scenes, 400 counterfactual pairs)", ""] + H + [row(NAME[r["model"]], r) for r in full]
+    L += ["## C. Situation understanding (900 test scenes, 640 counterfactual pairs)", ""] + H + [row(NAME[r["model"]], r) for r in full]
     bars([(NAME[r["model"]], r["pair_both"]) for r in full], "Counterfactual pairs: both twins judged correctly", RESULTS / "fig_pairs.png", NAME[full[0]["model"]])
     L += ["", "![](fig_pairs.png)", "", "### By contextual factor (share of pairs with both twins right)", ""]
     fac = list(full[0]["by_factor"])
@@ -105,16 +105,41 @@ def main():
     if (RESULTS / "real_clips.json").exists():
         L += ["## D. Shipped TFLite pipeline on real, unmixed held-out recordings", "", "| Recording type | Clips | Raised an emergency | Raised any alert | Most common situations |", "|---|---|---|---|---|"]
         L += [f"| {k.replace('_', ' ')} | {r['n']} | {r['emergency']:.0%} | {r['any_alert']:.0%} | {', '.join(f'{a} {n}' for a, n in r['situations'].items())} |" for k, r in json.loads((RESULTS / "real_clips.json").read_text()).items()]
+    if (RESULTS / "home_after.json").exists():
+        L += home()
     evidence_figures(full)
     (RESULTS / "RESULTS.md").write_text("\n".join(L) + "\n", encoding="utf8")
     print("best", b)
+
+
+def home():
+    """Everyday sounds against real danger, version 2.1 and the retrained version 2.2."""
+    a, b = (json.loads((RESULTS / f"home_{k}.json").read_text()) for k in ("before", "after"))
+    out = ["", "## E. Ordinary life at home (speakers, or for the Sinhala actor sentences, never used in training or tuning)", "",
+           "Before = version 2.1. After = version 2.2, retrained with real coughs, laughter and lively voices. `exp_home.py`", "",
+           "| Sound | Clips | Should be an emergency? | Emergency, before | Emergency, after | Warning or emergency, after |", "|---|---|---|---|---|---|"]
+    out += [f"| {k} | {r['n']} | {'yes' if 'continuing: ' in k or 'repeated' in k else 'warning is enough' if r['danger'] else 'no'} | {a[k]['emergency']:.0%} | {r['emergency']:.0%} | {r['warning_or_more']:.0%} |" for k, r in b.items()]
+    show = [[k for k, r in b.items() if not r["danger"]], [k for k in b if "continuing: " in k or "repeated" in k]]
+    fig, axs = plt.subplots(2, 1, figsize=(9, 9), height_ratios=[len(x) + .6 for x in show], layout="constrained")
+    for ax, ks, title in zip(axs, show, ("Everyday life wrongly called an emergency (lower is better)", "Danger recognised as an emergency (higher is better)")):
+        y = np.arange(len(ks))[::-1]
+        for d, dy, c, n in ((a, .19, PALE, "Before (2.1)"), (b, -.19, BLUE, "After (2.2)")):
+            v = [d[k]["emergency"] for k in ks]
+            ax.barh(y + dy, v, height=.34, color=c, label=n)
+            for i, x in zip(y, v): ax.text(x + .01, i + dy, f"{x:.0%}", va="center", fontsize=9)
+        ax.set_yticks(y, ks); ax.set_xlim(0, 1.08); ax.set_xticks([]); ax.tick_params(length=0)
+        for s in ax.spines.values(): s.set_visible(False)
+        ax.set_title(title, loc="left", fontsize=12, fontweight="bold")
+    axs[0].legend(frameon=False, loc="lower right")
+    fig.savefig(RESULTS / "fig_home.png", dpi=150); plt.close(fig)
+    return out + ["", "![](fig_home.png)", ""]
 
 
 def evidence_figures(full):
     J = lambda n: json.loads((RESULTS / n).read_text())
     bars([(NAME[r["model"]], (r["sit_f1"] + r["urg_f1"]) / 2) for r in full], "Context models: mean of situation and urgency F1", RESULTS / "fig_context.png", NAME[full[0]["model"]])
     bars([(NAME[r["model"]], r["false_alarm"]) for r in full], "Calm scenes wrongly called an emergency (lower is better)", RESULTS / "fig_false_alarms.png", NAME[full[0]["model"]])
-    c = {"About 1 s": J("context_tcn_ctx1.json"), "About 3 s": J("context_tcn_ctx5.json"), "About 10 s (shipped)": J("context_tcn_full.json")}
+    c = {"About 1 s": J("context_gru_ctx1.json"), "About 3 s": J("context_gru_ctx5.json"), "About 10 s (shipped)": J("context_gru_full.json")}
     fig, axs = plt.subplots(1, 3, figsize=(11, 3.2))
     for ax, (k, n) in zip(axs, (("sit_f1", "Situation F1"), ("critical_recall", "Emergencies caught"), ("pair_both", "Both context twins right"))):
         v = [r[k] for r in c.values()]
@@ -123,7 +148,7 @@ def evidence_figures(full):
         ax.set_ylim(0, 1.1); ax.set_yticks([]); ax.tick_params(length=0, labelsize=8.5)
         for q in ax.spines.values(): q.set_visible(False)
         ax.set_title(n, loc="left", fontsize=11, fontweight="bold")
-    fig.suptitle("TCN retrained with less context memory", x=.13, ha="left", fontsize=12, fontweight="bold", y=1.06)
+    fig.suptitle("GRU retrained with less context memory", x=.13, ha="left", fontsize=12, fontweight="bold", y=1.06)
     fig.savefig(RESULTS / "fig_memory.png", dpi=160, bbox_inches="tight"); plt.close(fig)
     k = J("leakage.json")
     bars([("Old test: copies in training and test", k["original_recipe_random_split"]["acc"]), ("Fair test: unseen recordings", k["same_model_group_split"]["acc"])],

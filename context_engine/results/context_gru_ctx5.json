@@ -1,0 +1,31 @@
+{
+ "model": "gru",
+ "ablation": "ctx5",
+ "params": 207692,
+ "sit_acc": 0.7050000000000001,
+ "sit_f1": 0.6821863088950308,
+ "urg_f1": 0.5704362461763383,
+ "critical_recall": 0.5603448275862069,
+ "false_alarm": 0.04215851602023609,
+ "pair_both": 0.29140625,
+ "pair_alarm": 0.63203125,
+ "sd": {
+  "sit_acc": 0.0016666666666666496,
+  "sit_f1": 0.0015363534523191724,
+  "urg_f1": 0.0036926608982702502,
+  "critical_recall": 0.012931034482758619,
+  "false_alarm": 0.0,
+  "pair_both": 0.016406249999999983,
+  "pair_alarm": 0.01953125
+ },
+ "by_factor": {
+  "caregiver": 0.49375,
+  "co_occurrence": 0.0,
+  "cough_context": 0.34375,
+  "delivery_human": 0.1,
+  "delivery_word": 0.7875,
+  "horn_pattern": 0.0125,
+  "joy_or_fear": 0.16875,
+  "siren_trend": 0.42500000000000004
+ }
+}

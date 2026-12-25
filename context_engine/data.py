@@ -9,6 +9,8 @@ from .config import CACHE, KEYWORDS, SEED, SR
 EVENTS = KEYWORDS + ["speech", "ambulance", "firetruck", "horn", "baby_cry", "dog_bark", "road_traffic", "other"]
 ENV = ["ambulance", "firetruck", "horn", "baby_cry", "traffic", "road"]
 SOURCES = ["local", "slr52", "ravdess", "esc50"]
+LATER = ["effort", "sinemo", "vocal", "crema", "bright"]      # indexed in table.csv, after the folds were made
+ALL = SOURCES + LATER
 # ESC-50 classes that coincide with ours are kept out of training: cross-dataset test only.
 ESC_TEST = {"esc_siren": "ambulance", "esc_car_horn": "horn", "esc_crying_baby": "baby_cry", "esc_dog": "dog_bark"}
 SINGLE = ["amarui", "ane", "budu_ammo", "doctor", "ikmanta", "meheta_enna"]
@@ -21,7 +23,10 @@ class Store:
         self.audio, self.feat, tabs = {}, {}, []
         for s in sources:
             self.audio[s] = np.load(CACHE / f"{s}_audio.npy", mmap_mode="r")
-            if s == "effort":                       # lives only in table.csv
+            if s in LATER:
+                if features and (CACHE / f"{s}_feat.npz").exists():
+                    z = np.load(CACHE / f"{s}_feat.npz")
+                    self.feat[s] = {k: z[k] for k in z.files}
                 continue
             t = pd.read_csv(CACHE / f"{s}_index.csv", keep_default_na=False)
             t["row"] = np.arange(len(t))

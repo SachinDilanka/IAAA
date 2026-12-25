@@ -12,7 +12,7 @@ import tensorflow as tf
 import keras
 from keras import layers as L, Model
 from .config import CACHE, EXTERNAL, KWS_WIN, MODELS, ROOT, SEQ, WIN
-from .data import EVENTS
+from .data import ALL, EVENTS
 from .perception import LogMel, build, to_tflite
 from .scenes import SITUATIONS, URGENCY
 
@@ -82,14 +82,12 @@ def voice():
     The dataset's own loud/shouting labels are not used: they mostly encode gain."""
     import pandas as pd
     from sklearn.metrics import roc_auc_score
-    from .config import KEYWORDS
     from .data import Store
-    from .exp_voice import CALM, URGENT
-    st = Store(); t = st.t = pd.read_csv(CACHE / "table.csv", keep_default_na=False)
-    z = np.load(CACHE / "effort_feat.npz"); st.feat["effort"] = {k: z[k] for k in z.files}
-    speech = t.label.isin(KEYWORDS + ["speech_en", "speech_si"])
-    urgent = (t.src == "effort") | ((t.src == "ravdess") & t["style"].isin(URGENT))
-    calm = (t.src != "effort") & t["style"].isin(CALM + ["happy"])
+    from .exp_voice import ACTED, CALM, SPEECH, URGENT
+    st = Store(ALL); t = st.t = pd.read_csv(CACHE / "table.csv", keep_default_na=False)
+    speech = t.label.isin(SPEECH)
+    urgent = (t.src == "effort") | (t.src.isin(ACTED) & t["style"].isin(URGENT))
+    calm = (t.src != "effort") & t["style"].isin(CALM)
     ids = np.flatnonzero(speech & (urgent | calm))
     P = []
     for i in ids:                                       # most-voiced 4 steps (2.4 s), as on the phone
@@ -110,7 +108,9 @@ def voice():
           callbacks=[keras.callbacks.EarlyStopping(patience=10, restore_best_weights=True)])
     q = m.predict(P, verbose=0)[:, 0]
     r = {"all": float(roc_auc_score(y[te], q[te])), "ravdess_unseen_actors": float(roc_auc_score(y[te & (src == "ravdess")], q[te & (src == "ravdess")])),
-         "sinhala_simulated_effort": float(roc_auc_score(y[te & (src != "ravdess")], q[te & (src != "ravdess")])),
+         "english_actors_crema": float(roc_auc_score(y[te & (src == "crema")], q[te & (src == "crema")])),
+         "sinhala_actor_unseen_sentences": float(roc_auc_score(y[te & (src == "sinemo")], q[te & (src == "sinemo")])),
+         "sinhala_simulated_effort": float(roc_auc_score(y[te & ~np.isin(src, ACTED)], q[te & ~np.isin(src, ACTED)])),
          "calm_sinhala_flagged_stressed": float((q[te & (src == "slr52")] > .65).mean())}
     (MODELS.parent / "results" / "voice_shipped.json").write_text(json.dumps(r, indent=1))
     to_tflite(m, MODELS / "voice.tflite", [(1, 4, 15)], quant=False)
@@ -118,33 +118,20 @@ def voice():
     print("voice", r)
 
 
-def threshold(pu, urg, max_false=.05):
-    """Lowest emergency threshold whose validation false-alarm rate stays under 5 %."""
-    calm = urg <= 1
-    for th in np.arange(.2, .9, .01):
-        if (pu[calm, 3] >= th).mean() <= max_false:
-            return round(float(th), 2)
-    return .9
-
-
 def context(kind, seed, *server):
-    from .exp_context import load
-    va = load("val")
     m = keras.models.load_model(CACHE / f"ctx_{kind}_full_{seed}.keras")
-    pu = m.predict([va["emb"].astype("f"), va["pros"].astype("f")], verbose=0)[1]
-    th = threshold(pu, va["urg"])
     shape = [[(1, SEQ, 1024), (1, SEQ, 15)]]
     to_tflite(m, MODELS / "context.tflite", shape)
     if not (MODELS / "perception.tflite").exists():
         to_tflite(build(), MODELS / "perception.tflite", [(1, WIN)])
     names = [r[2] for r in list(csv.reader(open(EXTERNAL / "yamnet_class_map.csv", encoding="utf8")))[1:]]
-    update(audioset=names, safety=SAFETY, safety_score=SAFETY_SCORE, situations=SITUATIONS, urgency=URGENCY, context_model=kind, critical_threshold=th)
+    update(audioset=names, safety=SAFETY, safety_score=SAFETY_SCORE, situations=SITUATIONS, urgency=URGENCY, context_model=kind)
     out = ROOT / "server" / "models"
     out.mkdir(parents=True, exist_ok=True)
     for k in server:
         for s in range(3):
             to_tflite(keras.models.load_model(CACHE / f"ctx_{k}_full_{s}.keras"), out / f"{k}_{s}.tflite", shape)
-    print("critical threshold", th)
+    print("exported", kind, seed, "- now run exp_home dev 1 and exp_home tune")
 
 
 if __name__ == "__main__":

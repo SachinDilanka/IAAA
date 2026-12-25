@@ -215,7 +215,7 @@ class AppController extends ChangeNotifier {
       final c = s.reduce(math.max);
       final m = r.withOpinion(
         situation: Situation.values[s.indexOf(c)],
-        urgency: SituationEngine.decide(u, engine!.models.criticalThreshold).atLeast(r.floor),
+        urgency: SituationEngine.decide(u, engine!.models).atLeast(r.floor),
         confidence: c,
         situationProbs: s,
         urgencyProbs: u,

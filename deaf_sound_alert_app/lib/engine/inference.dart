@@ -50,6 +50,8 @@ abstract class SoundModels {
   OpenSetConfig get openSet;
   List<String> get audioSet;
   double get criticalThreshold;
+  double get warningThreshold;
+  double get noticeThreshold;
 
   /// AudioSet indices of alarm-type sounds, and the score from which they count as heard.
   List<int> get safety;
@@ -93,6 +95,10 @@ class TfliteModels implements SoundModels {
   late final List<String> audioSet = (_meta['audioset'] as List).cast<String>();
   @override
   double get criticalThreshold => (_meta['critical_threshold'] as num).toDouble();
+  @override
+  double get warningThreshold => (_meta['warning_threshold'] as num).toDouble();
+  @override
+  double get noticeThreshold => (_meta['notice_threshold'] as num).toDouble();
 
   @override
   late final List<int> safety = [for (final n in _meta['safety'] as List) audioSet.indexOf(n as String)];

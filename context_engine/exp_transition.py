@@ -13,8 +13,8 @@ from .scenes import SITUATIONS
 N = 400
 
 
-def decide(u, th):
-    return np.where(u[..., 3] >= th, 3, u[..., :3].argmax(-1))
+def decide(u, meta):                                          # pipeline.decide, for arrays
+    return np.where(u[..., 3] >= meta["critical_threshold"], 3, np.where(u[..., 2] + u[..., 3] >= meta["warning_threshold"], 2, 1 - u[..., 0] >= meta["notice_threshold"]))
 
 
 def smooth(p):
@@ -26,8 +26,8 @@ def smooth(p):
 
 def main():
     te, r = load("test"), np.random.default_rng(0)
-    th = json.loads((MODELS / "bundle.json").read_text(encoding="utf8"))["critical_threshold"]
-    m = keras.models.load_model(CACHE / f"ctx_tcn_full_{json.loads((RESULTS / 'selection.json').read_text())['seed']}.keras")
+    th = json.loads((MODELS / "bundle.json").read_text(encoding="utf8"))
+    m = keras.models.load_model(CACHE / f"ctx_gru_full_{json.loads((RESULTS / 'selection.json').read_text())['seed']}.keras")
     n = len(te["sit"]); pairs = []
     while len(pairs) < N:
         a, b = r.integers(0, n, 2)

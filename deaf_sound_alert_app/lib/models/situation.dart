@@ -187,8 +187,11 @@ class Reading {
     return vague && sounds.isNotEmpty ? sounds.first : null;
   }
 
-  String get title => _named?.en ?? _shown.title;
-  String get sinhala => _named == null ? _shown.sinhala : _named!.si;
+  /// One strained or angry voice is not yet a call for help, so it is not announced as one.
+  bool get _raisedVoice => _shown == Situation.distress && urgency != Urgency.critical;
+
+  String get title => _named?.en ?? (_raisedVoice ? 'A raised voice nearby' : _shown.title);
+  String get sinhala => _named?.si ?? (_raisedVoice ? 'අසලින් උස් වූ කටහඬක්' : _shown.sinhala);
   bool get isOpenSet => _named != null;
   IconData get icon => _named == null
       ? _shown.icon
